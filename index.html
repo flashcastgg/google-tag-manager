@@ -1,0 +1,2567 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GTM Implementation Guide — Click Tracking & Marketing Pixels</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f5f5f7;
+    --bg2: #fafafa;
+    --bg3: #ffffff;
+    --surface: #ffffff;
+    --surface2: #f5f5f7;
+    --border: #e5e5ea;
+    --border2: #d1d1d6;
+    --gtm-blue: #0071e3;
+    --gtm-green: #34a853;
+    --gtm-yellow: #f5a623;
+    --gtm-red: #ea4335;
+    --accent: #0071e3;
+    --accent2: #7c3aed;
+    --accent3: #34a853;
+    --accent4: #f5a623;
+    --text: #1d1d1f;
+    --text2: #6e6e73;
+    --text3: #aeaeb2;
+    --tag-bg: #e8f0fb;
+    --tag-border: #b3d1f7;
+    --trigger-bg: #e6f4ea;
+    --trigger-border: #a8d5b5;
+    --var-bg: #fef3e2;
+    --var-border: #fbd49a;
+    --pixel-bg: #ede9fe;
+    --pixel-border: #c4b5fd;
+    --radius: 10px;
+    --radius-lg: 16px;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif;
+    font-size: 15px;
+    line-height: 1.7;
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+
+
+
+  /* ── NAV ── */
+  nav {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 100;
+    background: rgba(255,255,255,0.82);
+    backdrop-filter: blur(20px);
+    border-bottom: 1px solid var(--border);
+    padding: 0 32px;
+    height: 60px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .nav-brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-family: 'Inter', -apple-system, sans-serif;
+    font-weight: 600;
+    font-size: 15px;
+    color: var(--text);
+    text-decoration: none;
+  }
+
+  .nav-brand .gtm-logo {
+    width: 28px;
+    height: 28px;
+    background: var(--gtm-blue);
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    font-weight: 800;
+    color: white;
+  }
+
+  .nav-links {
+    display: flex;
+    gap: 6px;
+    list-style: none;
+  }
+
+  .nav-links a {
+    color: var(--text2);
+    text-decoration: none;
+    font-size: 13px;
+    font-weight: 500;
+    padding: 5px 12px;
+    border-radius: 6px;
+    transition: all 0.2s;
+  }
+
+  .nav-links a:hover { background: var(--surface2); color: var(--text); }
+
+  .nav-pill {
+    background: var(--gtm-blue);
+    color: white !important;
+    padding: 5px 14px !important;
+    border-radius: 20px !important;
+  }
+
+  /* ── HERO ── */
+  .hero {
+    position: relative;
+    min-height: 80vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 120px 24px 80px;
+    overflow: hidden;
+    background: linear-gradient(180deg, #ffffff 0%, #f5f5f7 100%);
+  }
+
+  .hero-grid { display: none; }
+
+  .hero-glow { display: none; }
+
+  .hero-content { position: relative; z-index: 2; max-width: 860px; }
+
+  .hero-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: #e8f0fb;
+    border: 1px solid #b3d1f7;
+    border-radius: 20px;
+    padding: 6px 16px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--gtm-blue);
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    margin-bottom: 28px;
+    animation: fadeUp 0.6s ease both;
+  }
+
+  .hero h1 {
+    font-family: 'Inter', -apple-system, sans-serif;
+    font-size: clamp(36px, 6vw, 72px);
+    font-weight: 800;
+    line-height: 1.05;
+    letter-spacing: -0.02em;
+    animation: fadeUp 0.6s 0.1s ease both;
+  }
+
+  .hero h1 .line-accent {
+    background: linear-gradient(135deg, var(--gtm-blue) 0%, #5ac8fa 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .hero-sub {
+    font-size: 18px;
+    color: var(--text2);
+    max-width: 600px;
+    margin: 20px auto 0;
+    font-weight: 400;
+    animation: fadeUp 0.6s 0.2s ease both;
+  }
+
+  .hero-chips {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    flex-wrap: wrap;
+    margin-top: 40px;
+    animation: fadeUp 0.6s 0.3s ease both;
+  }
+
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 14px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    border: 1px solid;
+  }
+
+  .chip-tag { background: var(--tag-bg); border-color: var(--tag-border); color: var(--gtm-blue); }
+  .chip-trigger { background: var(--trigger-bg); border-color: var(--trigger-border); color: var(--gtm-green); }
+  .chip-var { background: var(--var-bg); border-color: var(--var-border); color: var(--gtm-yellow); }
+  .chip-pixel { background: var(--pixel-bg); border-color: var(--pixel-border); color: #a78bfa; }
+
+  .hero-scroll {
+    margin-top: 56px;
+    animation: fadeUp 0.6s 0.4s ease both;
+  }
+
+  .scroll-btn {
+    display: none;
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    text-decoration: none;
+    cursor: pointer;
+    background: none;
+    border: none;
+  }
+
+  .scroll-btn .arrow {
+    width: 32px;
+    height: 32px;
+    border: 1px solid var(--border2);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    animation: bounce 2s infinite;
+  }
+
+  /* ── SECTION WRAPPER ── */
+  .section {
+    position: relative;
+    z-index: 1;
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 80px 24px;
+  }
+
+  .section-sm { padding: 48px 24px; }
+
+  /* ── SECTION HEADER ── */
+  .section-label {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--gtm-blue);
+    margin-bottom: 10px;
+  }
+
+  .section-title {
+    font-family: 'Inter', -apple-system, sans-serif;
+    font-size: clamp(26px, 4vw, 42px);
+    font-weight: 800;
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+    margin-bottom: 16px;
+  }
+
+  .section-desc {
+    color: var(--text2);
+    font-size: 16px;
+    max-width: 600px;
+    line-height: 1.7;
+  }
+
+  /* ── DIVIDER ── */
+  .divider {
+    border: none;
+    border-top: 1px solid var(--border);
+  }
+
+  /* ── PART HEADER ── */
+  .part-header {
+    text-align: center;
+    padding: 80px 24px 40px;
+    position: relative;
+    z-index: 1;
+  }
+
+  .part-number {
+    font-family: 'SF Mono', 'Fira Mono', 'Courier New', monospace;
+    font-size: 11px;
+    color: var(--text3);
+    letter-spacing: 0.15em;
+    margin-bottom: 8px;
+  }
+
+  .part-title {
+    font-family: 'Inter', -apple-system, sans-serif;
+    font-size: clamp(28px, 5vw, 52px);
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+  }
+
+  .part-desc {
+    color: var(--text2);
+    font-size: 17px;
+    max-width: 640px;
+    margin: 20px auto 0;
+  }
+
+  .part-stripe {
+    height: 4px;
+    width: 80px;
+    border-radius: 2px;
+    margin: 24px auto 0;
+  }
+
+  .stripe-blue { background: linear-gradient(90deg, var(--gtm-blue), #5ac8fa); }
+  .stripe-purple { background: linear-gradient(90deg, var(--accent2), #a78bfa); }
+
+  /* ── TAXONOMY OVERVIEW ── */
+  .taxonomy-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 16px;
+    margin-top: 40px;
+  }
+
+  .taxonomy-card {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 24px;
+    position: relative;
+    overflow: hidden;
+    transition: transform 0.2s, box-shadow 0.2s;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.05);
+  }
+
+  .taxonomy-card:hover { transform: translateY(-2px); box-shadow: 0 4px 16px rgba(0,0,0,0.08); }
+
+  .taxonomy-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+  }
+
+  .tc-blue::before { background: var(--gtm-blue); }
+  .tc-green::before { background: var(--gtm-green); }
+  .tc-yellow::before { background: var(--gtm-yellow); }
+  .tc-red::before { background: var(--gtm-red); }
+  .tc-purple::before { background: var(--accent2); }
+
+  .taxonomy-card .icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    margin-bottom: 16px;
+  }
+
+  .taxonomy-card h3 {
+    font-family: 'Inter', -apple-system, sans-serif;
+    font-size: 15px;
+    font-weight: 700;
+    margin-bottom: 8px;
+  }
+
+  .taxonomy-card p { font-size: 13px; color: var(--text2); line-height: 1.6; }
+
+  .mono {
+    font-family: 'SF Mono', 'Fira Mono', 'Courier New', monospace;
+    font-size: 12px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    padding: 2px 7px;
+    color: var(--accent);
+  }
+
+  /* ── STEP BLOCKS ── */
+  .steps-container { margin-top: 48px; }
+
+  .step-block {
+    display: grid;
+    grid-template-columns: 64px 1fr;
+    gap: 0 24px;
+    margin-bottom: 40px;
+    position: relative;
+  }
+
+  .step-block::before {
+    content: '';
+    position: absolute;
+    left: 31px;
+    top: 64px;
+    bottom: -40px;
+    width: 1px;
+    background: linear-gradient(to bottom, #d1d1d6, transparent);
+  }
+
+  .step-block:last-child::before { display: none; }
+
+  .step-num {
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    border: 2px solid var(--border2);
+    background: var(--surface);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Inter', -apple-system, sans-serif;
+    font-size: 20px;
+    font-weight: 800;
+    flex-shrink: 0;
+    position: relative;
+  }
+
+  .step-num.blue { border-color: #b3d1f7; color: var(--gtm-blue); background: #e8f0fb; }
+  .step-num.green { border-color: #a8d5b5; color: var(--gtm-green); background: #e6f4ea; }
+  .step-num.yellow { border-color: #fbd49a; color: var(--gtm-yellow); background: #fef3e2; }
+  .step-num.purple { border-color: #c4b5fd; color: var(--accent2); background: #ede9fe; }
+
+  .step-content {
+    padding-top: 12px;
+    padding-bottom: 40px;
+  }
+
+  .step-content h3 {
+    font-family: 'Inter', -apple-system, sans-serif;
+    font-size: 20px;
+    font-weight: 700;
+    margin-bottom: 10px;
+  }
+
+  .step-content p {
+    color: var(--text2);
+    margin-bottom: 16px;
+  }
+
+  /* ── CODE BLOCKS ── */
+  .code-block {
+    background: var(--bg);
+    border: 1px solid var(--border2);
+    border-radius: var(--radius);
+    overflow: hidden;
+    margin: 16px 0;
+  }
+
+  .code-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 16px;
+    background: var(--bg2);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .code-lang {
+    font-family: 'SF Mono', 'Fira Mono', 'Courier New', monospace;
+    font-size: 11px;
+    color: var(--text3);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .code-copy {
+    font-size: 11px;
+    color: var(--text3);
+    background: none;
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    padding: 3px 10px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .code-copy:hover { border-color: var(--accent); color: var(--accent); }
+
+  .code-body {
+    padding: 16px;
+    overflow-x: auto;
+  }
+
+  .code-body pre {
+    font-family: 'SF Mono', 'Fira Mono', 'Courier New', monospace;
+    font-size: 13px;
+    line-height: 1.7;
+    color: var(--text);
+    white-space: pre;
+  }
+
+  .code-body .c { color: #5c6478; }
+  .code-body .k { color: #a78bfa; }
+  .code-body .s { color: var(--gtm-green); }
+  .code-body .n { color: var(--gtm-yellow); }
+  .code-body .p { color: var(--text3); }
+  .code-body .v { color: var(--accent); }
+
+  /* ── GTM MOCKUP SCREENSHOTS ── */
+  .gtm-mockup {
+    background: #f5f5f7;
+    border: 1px solid #e5e5ea;
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    margin: 20px 0;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+  }
+
+  .gtm-topbar {
+    background: #ffffff;
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+    padding: 0 16px;
+    height: 56px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .gtm-topbar-logo {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    color: #1d1d1f;
+  }
+
+  .gtm-logo-icon {
+    width: 24px;
+    height: 24px;
+    background: linear-gradient(135deg, #4285F4, #1a73e8);
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    font-weight: 800;
+    color: white;
+    flex-shrink: 0;
+  }
+
+  .gtm-breadcrumb {
+    font-size: 13px;
+    color: #6e6e73;
+  }
+
+  .gtm-breadcrumb span { color: #1d1d1f; }
+
+  .gtm-body {
+    display: flex;
+    min-height: 320px;
+  }
+
+  .gtm-sidebar {
+    width: 200px;
+    background: #fafafa;
+    border-right: 1px solid #e5e5ea;
+    padding: 16px 0;
+    flex-shrink: 0;
+  }
+
+  .gtm-sidebar-item {
+    padding: 9px 20px;
+    font-size: 13px;
+    color: #6e6e73;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    transition: all 0.2s;
+  }
+
+  .gtm-sidebar-item.active {
+    background: #e8f0fb;
+    color: #0071e3;
+    border-right: 2px solid #0071e3;
+  }
+
+  .gtm-sidebar-item .dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+    flex-shrink: 0;
+  }
+
+  .gtm-main {
+    flex: 1;
+    padding: 20px 24px;
+  }
+
+  .gtm-main-title {
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 20px;
+  }
+
+  /* ── GTM FORM FIELDS ── */
+  .gtm-form { max-width: 560px; }
+
+  .gtm-field {
+    margin-bottom: 16px;
+  }
+
+  .gtm-label {
+    font-size: 12px;
+    color: #6e6e73;
+    margin-bottom: 6px;
+    display: block;
+  }
+
+  .gtm-input {
+    width: 100%;
+    background: #ffffff;
+    border: 1px solid #e5e5ea;
+    border-radius: 6px;
+    padding: 10px 14px;
+    font-size: 13px;
+    color: #1d1d1f;
+    font-family: 'SF Mono', 'Fira Mono', 'Courier New', monospace;
+  }
+
+  .gtm-select {
+    width: 100%;
+    background: #ffffff;
+    border: 1px solid #e5e5ea;
+    border-radius: 6px;
+    padding: 10px 14px;
+    font-size: 13px;
+    color: #1d1d1f;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .gtm-select::after { content: '▾'; color: #6e6e73; }
+
+  .gtm-badge {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 12px;
+    font-size: 11px;
+    font-weight: 600;
+  }
+
+  .badge-tag { background:#e8f0fb;color:#0071e3; }
+  .badge-trigger { background:#e6f4ea;color:#34a853; }
+  .badge-variable { background:#fef3e2;color:#f5a623; }
+
+  /* ── GTM ROW TABLE ── */
+  .gtm-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+
+  .gtm-table th {
+    text-align: left;
+    padding: 8px 12px;
+    color: #6e6e73;
+    font-weight: 500;
+    border-bottom: 1px solid #e5e5ea;
+  }
+
+  .gtm-table td {
+    padding: 10px 12px;
+    color: #1d1d1f;
+    border-bottom: 1px solid rgba(255,255,255,0.04);
+  }
+
+  .gtm-table tr:hover td { background: rgba(255,255,255,0.03); }
+
+  /* ── CALLOUT BOXES ── */
+  .callout {
+    border-radius: var(--radius);
+    padding: 16px 20px;
+    margin: 16px 0;
+    display: flex;
+    gap: 14px;
+    align-items: flex-start;
+  }
+
+  .callout-icon { font-size: 18px; flex-shrink: 0; margin-top: 2px; }
+
+  .callout-body h4 { font-size: 14px; font-weight: 600; margin-bottom: 4px; }
+
+  .callout-body p { font-size: 13px; line-height: 1.6; }
+
+  .callout-info { background: #e8f0fb; border: 1px solid #b3d1f7; }
+  .callout-info .callout-body h4 { color: var(--gtm-blue); }
+  .callout-info .callout-body p { color: #2c5f9c; }
+
+  .callout-tip { background: #e6f4ea; border: 1px solid #a8d5b5; }
+  .callout-tip .callout-body h4 { color: var(--gtm-green); }
+  .callout-tip .callout-body p { color: #2d6e44; }
+
+  .callout-warn { background: #fef3e2; border: 1px solid #fbd49a; }
+  .callout-warn .callout-body h4 { color: var(--gtm-yellow); }
+  .callout-warn .callout-body p { color: #7a5200; }
+
+  .callout-critical { background: #fce8e6; border: 1px solid #f5b8b3; }
+  .callout-critical .callout-body h4 { color: var(--gtm-red); }
+  .callout-critical .callout-body p { color: #9c2a1f; }
+
+  /* ── TAXONOMY TABLE ── */
+  .tax-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 13px;
+  }
+
+  .tax-table th {
+    background: var(--bg2);
+    padding: 12px 16px;
+    text-align: left;
+    font-family: 'Inter', -apple-system, sans-serif;
+    font-weight: 700;
+    font-size: 12px;
+    letter-spacing: 0.05em;
+    color: var(--text2);
+    border-bottom: 2px solid var(--border2);
+  }
+
+  .tax-table td {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+
+  .tax-table tr:hover td { background: var(--bg2); }
+
+  .tax-table .param { font-family: 'SF Mono', 'Fira Mono', 'Courier New', monospace; color: var(--accent); font-size: 12px; }
+  .tax-table .example { color: var(--text3); font-size: 12px; }
+  .tax-table .desc { color: var(--text2); }
+
+  /* ── PIXEL CARDS ── */
+  .pixel-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 20px;
+    margin-top: 40px;
+  }
+
+  .pixel-card {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    transition: transform 0.2s, box-shadow 0.2s;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.05);
+  }
+
+  .pixel-card:hover { transform: translateY(-2px); box-shadow: 0 4px 16px rgba(0,0,0,0.08); }
+
+  .pixel-card-header {
+    padding: 18px 22px 14px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    border-bottom: 1px solid var(--border);
+    background: #ffffff;
+  }
+
+  .pixel-logo {
+    width: 44px;
+    height: 44px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+    flex-shrink: 0;
+    font-weight: 800;
+  }
+
+  .pixel-card-info h3 { font-family: 'Inter', -apple-system, sans-serif; font-size: 16px; font-weight: 700; }
+  .pixel-card-info p { font-size: 12px; color: var(--text3); margin-top: 2px; }
+
+  .pixel-card-body { padding: 20px 24px; }
+
+  .pixel-step {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 12px;
+    font-size: 13px;
+  }
+
+  .pixel-step-num {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: var(--bg);
+    border: 1px solid var(--border2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text2);
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+
+  .pixel-step-text { color: var(--text2); line-height: 1.5; }
+  .pixel-step-text strong { color: var(--text); }
+
+  .pixel-tag {
+    display: inline-block;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 3px 8px;
+    border-radius: 4px;
+    margin-left: 6px;
+  }
+
+  /* ── DATA LAYER VISUAL ── */
+  .dl-visual {
+    background: #1c1c1e;
+    border: 1px solid #3a3a3c;
+    border-radius: var(--radius-lg);
+    padding: 24px;
+    margin: 24px 0;
+    font-family: 'SF Mono', 'Fira Mono', 'Courier New', monospace;
+    font-size: 13px;
+  }
+
+  .dl-comment { color: var(--text3); }
+  .dl-key { color: var(--gtm-yellow); }
+  .dl-string { color: var(--gtm-green); }
+  .dl-event { color: var(--accent); font-weight: 600; }
+  .dl-bracket { color: var(--text2); }
+
+  /* ── FLOW DIAGRAM ── */
+  .flow {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    margin: 24px 0;
+    overflow-x: auto;
+    padding: 4px;
+  }
+
+  .flow-box {
+    background: #ffffff;
+    border: 1px solid var(--border2);
+    border-radius: var(--radius);
+    padding: 12px 18px;
+    font-size: 13px;
+    font-weight: 500;
+    text-align: center;
+    white-space: nowrap;
+    flex-shrink: 0;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+  }
+
+  .flow-box.active { border-color: #b3d1f7; color: var(--gtm-blue); background: #e8f0fb; }
+  .flow-box.trigger { border-color: #a8d5b5; color: var(--gtm-green); background: #e6f4ea; }
+  .flow-box.tag { border-color: #b3d1f7; color: var(--gtm-blue); background: #e8f0fb; }
+
+  .flow-arrow {
+    flex-shrink: 0;
+    color: var(--text3);
+    padding: 0 8px;
+    font-size: 18px;
+  }
+
+  /* ── VARIABLE REFERENCE ── */
+  .var-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 16px 0;
+  }
+
+  .var-chip {
+    background: var(--var-bg);
+    border: 1px solid var(--var-border);
+    border-radius: 6px;
+    padding: 5px 12px;
+    font-family: 'SF Mono', 'Fira Mono', 'Courier New', monospace;
+    font-size: 12px;
+    color: var(--gtm-yellow);
+  }
+
+  /* ── TOC ── */
+  .toc {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 24px 28px;
+    margin-bottom: 60px;
+  }
+
+  .toc h3 {
+    font-family: 'Inter', -apple-system, sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text2);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+
+  .toc-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 8px;
+  }
+
+  .toc a {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 10px;
+    border-radius: 7px;
+    text-decoration: none;
+    color: var(--text2);
+    font-size: 13px;
+    transition: all 0.2s;
+  }
+
+  .toc a:hover { background: var(--bg); color: var(--text); }
+  .toc a .toc-num { color: var(--text3); font-family: 'SF Mono', 'Fira Mono', 'Courier New', monospace; font-size: 11px; flex-shrink: 0; }
+
+  /* ── ANIMATIONS ── */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes bounce {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(6px); }
+  }
+
+  /* ── SCROLL ANIMATION ── */
+  .reveal {
+    opacity: 0;
+    transform: translateY(24px);
+    transition: opacity 0.6s ease, transform 0.6s ease;
+  }
+
+  .reveal.visible { opacity: 1; transform: translateY(0); }
+
+  /* ── FOOTER ── */
+  footer {
+    position: relative;
+    z-index: 1;
+    border-top: 1px solid var(--border);
+    padding: 40px 24px;
+    text-align: center;
+    color: var(--text3);
+    font-size: 13px;
+  }
+
+  footer a { color: var(--accent); text-decoration: none; }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 768px) {
+    .nav-links { display: none; }
+    .step-block { grid-template-columns: 48px 1fr; gap: 0 16px; }
+    .step-num { width: 48px; height: 48px; font-size: 16px; }
+    .step-block::before { left: 23px; }
+    .gtm-sidebar { display: none; }
+    .flow { flex-direction: column; align-items: flex-start; }
+    .flow-arrow { transform: rotate(90deg); }
+  }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <a class="nav-brand" href="#">
+    <div class="gtm-logo">GTM</div>
+    GTM Implementation Guide
+  </a>
+  <ul class="nav-links">
+    <li><a href="#part1">Click Tracking</a></li>
+    <li><a href="#taxonomy">Taxonomy</a></li>
+    <li><a href="#spa">SPA Tracking</a></li>
+    <li><a href="#part2">Marketing Pixels</a></li>
+    <li><a href="#pixels" class="nav-pill">All Pixels →</a></li>
+  </ul>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-grid"></div>
+  <div class="hero-glow hero-glow-1"></div>
+  <div class="hero-glow hero-glow-2"></div>
+  <div class="hero-content">
+    <div class="hero-badge">📦 Google Tag Manager · Complete Implementation Guide</div>
+    <h1>
+      Universal Click Tracking<br>
+      <span class="line-accent">&amp; Marketing Pixels</span><br>
+      via GTM
+    </h1>
+    <p class="hero-sub">
+      A step-by-step playbook for configuring Tags, Triggers, and Variables in GTM — works across HTML pages, SPAs, and hybrid apps. Includes 15+ marketing pixel implementations with taxonomy ready for knowledge transfer.
+    </p>
+    <div class="hero-chips">
+      <div class="chip chip-tag">🏷 Tags</div>
+      <div class="chip chip-trigger">⚡ Triggers</div>
+      <div class="chip chip-var">📐 Variables</div>
+      <div class="chip chip-pixel">🔮 Pixels</div>
+      <div class="chip chip-tag" style="background:rgba(52,168,83,0.1);border-color:rgba(52,168,83,0.25);color:#34A853;">🔄 SPA Support</div>
+    </div>
+    <div class="hero-scroll">
+      <button class="scroll-btn" onclick="document.getElementById('toc').scrollIntoView({behavior:'smooth'})">
+        <div class="arrow">↓</div>
+        Begin
+      </button>
+    </div>
+  </div>
+</section>
+
+<!-- TOC -->
+<div class="section section-sm" id="toc">
+  <div class="toc reveal">
+    <h3>📋 Table of Contents</h3>
+    <div class="toc-grid">
+      <a href="#part1"><span class="toc-num">01</span> Part 1 — Click Tracking Setup</a>
+      <a href="#taxonomy"><span class="toc-num">02</span> Click Taxonomy Framework</a>
+      <a href="#variables"><span class="toc-num">03</span> Built-In Variables Setup</a>
+      <a href="#click-trigger"><span class="toc-num">04</span> Creating Click Triggers</a>
+      <a href="#ga4-tag"><span class="toc-num">05</span> GA4 Click Event Tag</a>
+      <a href="#spa"><span class="toc-num">06</span> SPA / History Change Tracking</a>
+      <a href="#custom-dl"><span class="toc-num">07</span> Custom dataLayer Push</a>
+      <a href="#debug"><span class="toc-num">08</span> Preview & Debug</a>
+      <a href="#part2"><span class="toc-num">09</span> Part 2 — Marketing Pixels</a>
+      <a href="#pixels"><span class="toc-num">10</span> All 15+ Pixel Implementations</a>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════ -->
+<!-- PART 1: CLICK TRACKING                                       -->
+<!-- ══════════════════════════════════════════════════════════════ -->
+
+<div class="part-header" id="part1">
+  <div class="part-number">// PART ONE</div>
+  <h2 class="part-title">Universal Click Tracking</h2>
+  <p class="part-desc">Configure GTM to capture every meaningful click across any website type — static HTML, WordPress, React/Vue/Angular SPAs, or hybrid apps.</p>
+  <div class="part-stripe stripe-blue"></div>
+</div>
+
+<!-- TAXONOMY SECTION -->
+<div class="section" id="taxonomy">
+  <div class="section-label reveal">Click Taxonomy Framework</div>
+  <h2 class="section-title reveal">Naming Convention That Scales</h2>
+  <p class="section-desc reveal">A consistent taxonomy makes your data immediately readable by any team member. Use this naming structure for all click events.</p>
+
+  <div class="callout callout-info reveal" style="margin-top:32px;">
+    <div class="callout-icon">💡</div>
+    <div class="callout-body">
+      <h4>The Core Formula</h4>
+      <p><strong>Event Name:</strong> <code class="mono">click_[element_type]</code> &nbsp;|&nbsp; <strong>Parameters:</strong> <code class="mono">click_category · click_action · click_label · click_section · click_destination</code></p>
+    </div>
+  </div>
+
+  <table class="tax-table reveal" style="margin-top:32px;">
+    <thead>
+      <tr>
+        <th>Parameter</th>
+        <th>GTM Variable</th>
+        <th>Description</th>
+        <th>Example Value</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td class="param">event_name</td>
+        <td><span class="mono">click_cta</span> / <span class="mono">click_nav</span> / <span class="mono">click_link</span></td>
+        <td class="desc">Type of element clicked — keep it specific</td>
+        <td class="example">click_cta, click_nav, click_button, click_card, click_download</td>
+      </tr>
+      <tr>
+        <td class="param">click_category</td>
+        <td><span class="mono">{{Click Category}}</span></td>
+        <td class="desc">Broad grouping of the interaction area</td>
+        <td class="example">Navigation, Hero, Footer, Sidebar, Modal</td>
+      </tr>
+      <tr>
+        <td class="param">click_action</td>
+        <td><span class="mono">{{Click Action}}</span></td>
+        <td class="desc">What the user intends to do</td>
+        <td class="example">Get Quote, Download PDF, Sign Up, Learn More, Call Now</td>
+      </tr>
+      <tr>
+        <td class="param">click_label</td>
+        <td><span class="mono">{{Click Text}}</span></td>
+        <td class="desc">Actual visible text of the element clicked</td>
+        <td class="example">Get a Free Quote, Download Brochure, Sign Up Free</td>
+      </tr>
+      <tr>
+        <td class="param">click_section</td>
+        <td><span class="mono">{{Click Section}}</span></td>
+        <td class="desc">Page section or component where the click occurred</td>
+        <td class="example">header, hero-banner, product-card, pricing-table</td>
+      </tr>
+      <tr>
+        <td class="param">click_destination</td>
+        <td><span class="mono">{{Click URL}}</span></td>
+        <td class="desc">URL or anchor target of the clicked element</td>
+        <td class="example">https://example.com/contact, #pricing, tel:+639XX</td>
+      </tr>
+      <tr>
+        <td class="param">click_element_type</td>
+        <td><span class="mono">{{Click Element}}</span></td>
+        <td class="desc">HTML tag name of the clicked element</td>
+        <td class="example">A, BUTTON, DIV, IMG, SPAN</td>
+      </tr>
+      <tr>
+        <td class="param">page_location</td>
+        <td><span class="mono">{{Page URL}}</span></td>
+        <td class="desc">Full URL where the click happened</td>
+        <td class="example">https://example.com/products/insurance</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="callout callout-tip reveal">
+    <div class="callout-icon">✅</div>
+    <div class="callout-body">
+      <h4>Good vs. Bad Taxonomy Examples</h4>
+      <p>
+        ✅ <strong>Good:</strong> <code class="mono">click_cta | Hero | Get Quote | "Get a Free Quote" | hero-banner | /contact</code><br>
+        ❌ <strong>Bad:</strong> <code class="mono">click | button | button | click | / </code><br>
+        The good example can be read by a non-analyst and immediately understood.
+      </p>
+    </div>
+  </div>
+</div>
+
+<!-- STEP 1: VARIABLES -->
+<div class="section" id="variables">
+  <div class="section-label reveal">Step-by-Step Setup</div>
+  <h2 class="section-title reveal">Step 1 — Enable Built-In Variables</h2>
+  <p class="section-desc reveal">Before creating any triggers, enable the built-in click variables that GTM provides out of the box. These capture click data automatically without custom code.</p>
+
+  <div class="steps-container">
+    <div class="step-block reveal">
+      <div class="step-num blue">1</div>
+      <div class="step-content">
+        <h3>Open GTM → Variables → Configure</h3>
+        <p>In your GTM container, go to <strong>Variables</strong> in the left sidebar. Under the "Built-In Variables" section at the top, click the blue <strong>"Configure"</strong> button.</p>
+
+        <div class="gtm-mockup">
+          <div class="gtm-topbar">
+            <div class="gtm-topbar-logo">
+              <div class="gtm-logo-icon">GTM</div>
+              Google Tag Manager
+            </div>
+            <div class="gtm-breadcrumb">GTM-WBB2NXQK › <span>Variables</span></div>
+          </div>
+          <div class="gtm-body">
+            <div class="gtm-sidebar">
+              <div class="gtm-sidebar-item"><div class="dot"></div>Overview</div>
+              <div class="gtm-sidebar-item"><div class="dot"></div>Tags</div>
+              <div class="gtm-sidebar-item"><div class="dot"></div>Triggers</div>
+              <div class="gtm-sidebar-item active"><div class="dot"></div>Variables</div>
+              <div class="gtm-sidebar-item"><div class="dot"></div>Folders</div>
+              <div class="gtm-sidebar-item"><div class="dot"></div>Templates</div>
+            </div>
+            <div class="gtm-main">
+              <div class="gtm-main-title">Variables</div>
+              <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:16px;">
+                <div style="font-size:14px;color:#9aa0a6;">Built-In Variables <span style="color:#0071e3;font-weight:600;">(click Configure to enable)</span></div>
+                <div style="background:#0071e3;color:white;padding:8px 16px;border-radius:8px;font-size:13px;cursor:pointer;">Configure</div>
+              </div>
+              <table class="gtm-table">
+                <thead><tr><th>Name</th><th>Type</th><th>Status</th></tr></thead>
+                <tbody>
+                  <tr><td>Click Element</td><td>Click</td><td><span style="color:#9aa0a6;">Not enabled</span></td></tr>
+                  <tr><td>Click Classes</td><td>Click</td><td><span style="color:#9aa0a6;">Not enabled</span></td></tr>
+                  <tr><td>Click ID</td><td>Click</td><td><span style="color:#9aa0a6;">Not enabled</span></td></tr>
+                  <tr><td>Click Target</td><td>Click</td><td><span style="color:#9aa0a6;">Not enabled</span></td></tr>
+                  <tr><td>Click URL</td><td>Click</td><td><span style="color:#9aa0a6;">Not enabled</span></td></tr>
+                  <tr><td>Click Text</td><td>Click</td><td><span style="color:#9aa0a6;">Not enabled</span></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="step-block reveal">
+      <div class="step-num blue">2</div>
+      <div class="step-content">
+        <h3>Enable All Click Variables</h3>
+        <p>In the Configure panel, scroll to the <strong>Clicks</strong> section. Check all of the following variables:</p>
+
+        <div class="var-chips">
+          <div class="var-chip">✓ Click Element</div>
+          <div class="var-chip">✓ Click Classes</div>
+          <div class="var-chip">✓ Click ID</div>
+          <div class="var-chip">✓ Click Target</div>
+          <div class="var-chip">✓ Click URL</div>
+          <div class="var-chip">✓ Click Text</div>
+        </div>
+
+        <p>Also enable these <strong>Pages</strong> variables while you're here:</p>
+        <div class="var-chips">
+          <div class="var-chip" style="color:var(--accent);border-color:rgba(74,158,255,0.25);background:rgba(74,158,255,0.08);">✓ Page URL</div>
+          <div class="var-chip" style="color:var(--accent);border-color:rgba(74,158,255,0.25);background:rgba(74,158,255,0.08);">✓ Page Path</div>
+          <div class="var-chip" style="color:var(--accent);border-color:rgba(74,158,255,0.25);background:rgba(74,158,255,0.08);">✓ Page Hostname</div>
+          <div class="var-chip" style="color:var(--accent);border-color:rgba(74,158,255,0.25);background:rgba(74,158,255,0.08);">✓ Page Title</div>
+          <div class="var-chip" style="color:var(--accent);border-color:rgba(74,158,255,0.25);background:rgba(74,158,255,0.08);">✓ Referrer</div>
+        </div>
+
+        <div class="callout callout-info">
+          <div class="callout-icon">ℹ️</div>
+          <div class="callout-body">
+            <h4>Why These Variables Matter</h4>
+            <p>These variables automatically populate when any click event fires. <code class="mono">{{Click Text}}</code> captures the visible button text, <code class="mono">{{Click URL}}</code> captures where the link goes, and <code class="mono">{{Click Classes}}</code> lets you target specific CSS classes — all without writing any custom JavaScript.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- STEP 2: CREATE CLICK TRIGGER -->
+<div class="section" id="click-trigger">
+  <h2 class="section-title reveal">Step 2 — Create Click Triggers</h2>
+  <p class="section-desc reveal">Triggers tell GTM <em>when</em> to fire a tag. We'll create multiple click triggers to handle different scenarios — CTAs, navigation links, phone numbers, downloads, and all-clicks.</p>
+
+  <div class="steps-container">
+
+    <div class="step-block reveal">
+      <div class="step-num green">A</div>
+      <div class="step-content">
+        <h3>Trigger Type A — All Clicks (Universal Baseline)</h3>
+        <p>This trigger fires on <em>every</em> click on the page. Use it sparingly — pair with GA4 event tags for a catch-all that you can refine later.</p>
+
+        <p><strong>GTM Path:</strong> Triggers → New → Trigger Type: All Elements</p>
+
+        <div class="gtm-mockup">
+          <div class="gtm-topbar">
+            <div class="gtm-topbar-logo"><div class="gtm-logo-icon">GTM</div>New Trigger</div>
+          </div>
+          <div class="gtm-body">
+            <div class="gtm-main" style="padding:24px;">
+              <div class="gtm-form">
+                <div class="gtm-field">
+                  <div class="gtm-label">Trigger Name</div>
+                  <div class="gtm-input">🟢 TRIGGER — All Clicks (Universal)</div>
+                </div>
+                <div class="gtm-field">
+                  <div class="gtm-label">Trigger Type</div>
+                  <div class="gtm-select"><span>Just Links <span style="color:#9aa0a6;font-size:12px;">→ change to All Elements</span></span> <span>▾</span></div>
+                </div>
+                <div class="gtm-field" style="margin-top:16px;">
+                  <div style="font-size:13px;color:#9aa0a6;margin-bottom:8px;">This trigger fires on:</div>
+                  <div style="display:flex;gap:12px;">
+                    <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:#1d1d1f;cursor:pointer;">
+                      <div style="width:16px;height:16px;border-radius:50%;border:2px solid #0071e3;display:flex;align-items:center;justify-content:center;">
+                        <div style="width:8px;height:8px;border-radius:50%;background:#0071e3;"></div>
+                      </div>
+                      All Clicks
+                    </label>
+                    <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:#9aa0a6;cursor:pointer;">
+                      <div style="width:16px;height:16px;border-radius:50%;border:2px solid #444;"></div>
+                      Some Clicks
+                    </label>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="callout callout-warn">
+          <div class="callout-icon">⚠️</div>
+          <div class="callout-body">
+            <h4>Performance Note</h4>
+            <p>An "All Clicks" trigger firing GA4 events on every click can inflate event counts. Use "Some Clicks" with conditions for production tracking. All-clicks is ideal during the discovery/audit phase.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="step-block reveal">
+      <div class="step-num green">B</div>
+      <div class="step-content">
+        <h3>Trigger Type B — CTA Button Clicks (by CSS Class)</h3>
+        <p>Target specific buttons using their CSS class. This is the most common and reliable approach for call-to-action buttons.</p>
+
+        <div class="gtm-mockup">
+          <div class="gtm-topbar">
+            <div class="gtm-topbar-logo"><div class="gtm-logo-icon">GTM</div>New Trigger</div>
+          </div>
+          <div class="gtm-body">
+            <div class="gtm-main" style="padding:24px;">
+              <div class="gtm-form">
+                <div class="gtm-field">
+                  <div class="gtm-label">Trigger Name</div>
+                  <div class="gtm-input">🟢 TRIGGER — CTA Button Clicks</div>
+                </div>
+                <div class="gtm-field">
+                  <div class="gtm-label">Trigger Type</div>
+                  <div class="gtm-select"><span>All Elements</span><span>▾</span></div>
+                </div>
+                <div style="font-size:13px;color:#9aa0a6;margin-bottom:12px;margin-top:16px;">This trigger fires on: <strong style="color:#1d1d1f;">Some Clicks</strong></div>
+                <div style="background:#f5f5f7;border:1px solid #e5e5ea;border-radius:8px;padding:16px;">
+                  <div style="font-size:12px;color:#9aa0a6;margin-bottom:10px;">Fire this trigger when an Event occurs and all of these conditions are true:</div>
+                  <div style="display:grid;grid-template-columns:1fr auto 1fr auto;gap:8px;align-items:center;">
+                    <div class="gtm-select"><span>Click Classes</span><span>▾</span></div>
+                    <div style="font-size:12px;color:#9aa0a6;">contains</div>
+                    <div class="gtm-input">btn-cta</div>
+                    <div style="color:#EA4335;cursor:pointer;">✕</div>
+                  </div>
+                  <div style="margin-top:8px;font-size:12px;color:#4285F4;cursor:pointer;">+ Add Condition</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="callout callout-tip">
+          <div class="callout-icon">🎯</div>
+          <div class="callout-body">
+            <h4>CSS Class Strategy for Your Dev Team</h4>
+            <p>Ask your developers to add consistent classes to all CTA elements: <code class="mono">btn-cta</code> for call-to-action buttons, <code class="mono">btn-nav</code> for navigation items, <code class="mono">btn-download</code> for downloads, <code class="mono">btn-contact</code> for contact actions. This makes GTM targeting reliable and maintainable.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="step-block reveal">
+      <div class="step-num green">C</div>
+      <div class="step-content">
+        <h3>Trigger Type C — Outbound Link Clicks</h3>
+        <p>Track when users click links that take them to an external domain. GTM has a built-in "Just Links" trigger type for this.</p>
+
+        <div class="gtm-mockup">
+          <div class="gtm-topbar">
+            <div class="gtm-topbar-logo"><div class="gtm-logo-icon">GTM</div>New Trigger</div>
+          </div>
+          <div class="gtm-body">
+            <div class="gtm-main" style="padding:24px;">
+              <div class="gtm-form">
+                <div class="gtm-field">
+                  <div class="gtm-label">Trigger Name</div>
+                  <div class="gtm-input">🟢 TRIGGER — Outbound Link Clicks</div>
+                </div>
+                <div class="gtm-field">
+                  <div class="gtm-label">Trigger Type</div>
+                  <div class="gtm-select"><span>Just Links</span><span>▾</span></div>
+                </div>
+                <div style="display:flex;align-items:center;gap:12px;margin:12px 0;background:#f5f5f7;padding:12px;border-radius:6px;">
+                  <div style="width:16px;height:16px;background:#0071e3;border-radius:3px;display:flex;align-items:center;justify-content:center;font-size:10px;color:white;">✓</div>
+                  <span style="font-size:13px;color:#1d1d1f;">Wait for Tags (2000ms)</span>
+                </div>
+                <div style="display:flex;align-items:center;gap:12px;background:#f5f5f7;padding:12px;border-radius:6px;">
+                  <div style="width:16px;height:16px;background:#0071e3;border-radius:3px;display:flex;align-items:center;justify-content:center;font-size:10px;color:white;">✓</div>
+                  <span style="font-size:13px;color:#1d1d1f;">Check Validation</span>
+                </div>
+                <div style="margin-top:16px;font-size:13px;color:#9aa0a6;margin-bottom:8px;">Fire when: <strong style="color:#1d1d1f;">Some Link Clicks</strong></div>
+                <div style="background:#f5f5f7;border:1px solid #e5e5ea;border-radius:8px;padding:16px;">
+                  <div style="display:grid;grid-template-columns:1fr auto 1fr auto;gap:8px;align-items:center;">
+                    <div class="gtm-select"><span>Click URL</span><span>▾</span></div>
+                    <div style="font-size:12px;color:#9aa0a6;">does not contain</div>
+                    <div class="gtm-input">yourdomain.com</div>
+                    <div style="color:#EA4335;">✕</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="step-block reveal">
+      <div class="step-num green">D</div>
+      <div class="step-content">
+        <h3>Trigger Type D — Phone Number Clicks (Tel Links)</h3>
+        <p>Track <code class="mono">tel:</code> link clicks — these are high-intent conversion events on mobile.</p>
+        <div class="gtm-mockup">
+          <div class="gtm-topbar">
+            <div class="gtm-topbar-logo"><div class="gtm-logo-icon">GTM</div>New Trigger — Phone Clicks</div>
+          </div>
+          <div class="gtm-body">
+            <div class="gtm-main" style="padding:24px;">
+              <div class="gtm-form">
+                <div class="gtm-field"><div class="gtm-label">Trigger Name</div><div class="gtm-input">🟢 TRIGGER — Phone Number Clicks</div></div>
+                <div class="gtm-field"><div class="gtm-label">Trigger Type</div><div class="gtm-select"><span>Just Links</span><span>▾</span></div></div>
+                <div style="margin-top:16px;background:#f5f5f7;border:1px solid #e5e5ea;border-radius:8px;padding:16px;">
+                  <div style="display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center;">
+                    <div class="gtm-select"><span>Click URL</span><span>▾</span></div>
+                    <div style="font-size:12px;color:#9aa0a6;">starts with</div>
+                    <div class="gtm-input">tel:</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="step-block reveal">
+      <div class="step-num green">E</div>
+      <div class="step-content">
+        <h3>Trigger Type E — Download Clicks (PDF, DOCX, etc.)</h3>
+        <p>Track file download clicks using a RegEx condition on the URL.</p>
+        <div class="gtm-mockup">
+          <div class="gtm-topbar">
+            <div class="gtm-topbar-logo"><div class="gtm-logo-icon">GTM</div>New Trigger — Downloads</div>
+          </div>
+          <div class="gtm-body">
+            <div class="gtm-main" style="padding:24px;">
+              <div class="gtm-form">
+                <div class="gtm-field"><div class="gtm-label">Trigger Name</div><div class="gtm-input">🟢 TRIGGER — File Download Clicks</div></div>
+                <div class="gtm-field"><div class="gtm-label">Trigger Type</div><div class="gtm-select"><span>Just Links</span><span>▾</span></div></div>
+                <div style="margin-top:16px;background:#f5f5f7;border:1px solid #e5e5ea;border-radius:8px;padding:16px;">
+                  <div style="display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center;">
+                    <div class="gtm-select"><span>Click URL</span><span>▾</span></div>
+                    <div style="font-size:12px;color:#9aa0a6;">matches RegEx</div>
+                    <div class="gtm-input" style="font-size:11px;">\.(pdf|docx?|xlsx?|pptx?|zip|csv)$</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="callout callout-tip" style="margin-top:16px;">
+          <div class="callout-icon">💡</div>
+          <div class="callout-body">
+            <h4>RegEx Explained</h4>
+            <p>The pattern <code class="mono">\.(pdf|docx?|xlsx?|pptx?|zip|csv)$</code> matches any URL ending with a common file extension. The <code class="mono">$</code> anchors to end of string. The <code class="mono">?</code> makes the preceding character optional (so it matches both <code class="mono">.doc</code> and <code class="mono">.docx</code>).</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="step-block reveal">
+      <div class="step-num green">F</div>
+      <div class="step-content">
+        <h3>Trigger Type F — Clicks by Element ID</h3>
+        <p>The most precise trigger — target a single element by its HTML <code class="mono">id</code> attribute. Best for hero CTAs, primary conversion buttons.</p>
+        <div class="gtm-mockup">
+          <div class="gtm-topbar">
+            <div class="gtm-topbar-logo"><div class="gtm-logo-icon">GTM</div>New Trigger — Element ID</div>
+          </div>
+          <div class="gtm-body">
+            <div class="gtm-main" style="padding:24px;">
+              <div class="gtm-form">
+                <div class="gtm-field"><div class="gtm-label">Trigger Name</div><div class="gtm-input">🟢 TRIGGER — Hero CTA Click (#get-quote-btn)</div></div>
+                <div class="gtm-field"><div class="gtm-label">Trigger Type</div><div class="gtm-select"><span>All Elements</span><span>▾</span></div></div>
+                <div style="margin-top:16px;background:#f5f5f7;border:1px solid #e5e5ea;border-radius:8px;padding:16px;">
+                  <div style="display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center;">
+                    <div class="gtm-select"><span>Click ID</span><span>▾</span></div>
+                    <div style="font-size:12px;color:#9aa0a6;">equals</div>
+                    <div class="gtm-input">get-quote-btn</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- STEP 3: GA4 TAG -->
+<div class="section" id="ga4-tag">
+  <h2 class="section-title reveal">Step 3 — Create the GA4 Click Event Tag</h2>
+  <p class="section-desc reveal">Now create the GA4 Event Tag that fires when any of your click triggers activate. This tag sends the structured click data to GA4.</p>
+
+  <div class="steps-container">
+    <div class="step-block reveal">
+      <div class="step-num blue">1</div>
+      <div class="step-content">
+        <h3>Create a New Tag → GA4 Event</h3>
+        <p>Go to <strong>Tags → New</strong>, select <strong>Google Tag: Google Analytics: GA4 Event</strong> as the tag type.</p>
+
+        <div class="gtm-mockup">
+          <div class="gtm-topbar">
+            <div class="gtm-topbar-logo"><div class="gtm-logo-icon">GTM</div>New Tag — GA4 Event</div>
+          </div>
+          <div class="gtm-body">
+            <div class="gtm-main" style="padding:24px;">
+              <div class="gtm-form">
+                <div class="gtm-field"><div class="gtm-label">Tag Name</div><div class="gtm-input">🏷 GA4 Event — Click (CTA Buttons)</div></div>
+                <div style="background:#f5f5f7;border:1px solid #e5e5ea;border-radius:8px;padding:16px;margin-bottom:16px;">
+                  <div style="font-size:12px;color:#9aa0a6;margin-bottom:8px;">Tag Type</div>
+                  <div style="display:flex;align-items:center;gap:10px;">
+                    <div style="width:32px;height:32px;background:#E37400;border-radius:6px;display:flex;align-items:center;justify-content:center;font-weight:800;color:white;font-size:12px;">G4</div>
+                    <div>
+                      <div style="font-size:14px;color:#1d1d1f;">Google Analytics: GA4 Event</div>
+                      <div style="font-size:11px;color:#9aa0a6;">Google Analytics</div>
+                    </div>
+                  </div>
+                </div>
+                <div class="gtm-field"><div class="gtm-label">Measurement ID</div><div class="gtm-input">G-XXXXXXXXXX</div></div>
+                <div class="gtm-field"><div class="gtm-label">Event Name</div><div class="gtm-input">click_cta</div></div>
+                <div style="margin-top:16px;font-size:13px;color:#9aa0a6;margin-bottom:10px;font-weight:600;">Event Parameters</div>
+                <table class="gtm-table" style="background:#f5f5f7;border-radius:8px;overflow:hidden;border:1px solid #e5e5ea;">
+                  <thead><tr><th>Parameter Name</th><th>Value</th></tr></thead>
+                  <tbody>
+                    <tr><td>click_category</td><td style="font-family:'SF Mono','Fira Mono',monospace;font-size:12px;color:#FBBC05;">{{DLV - Click Category}}</td></tr>
+                    <tr><td>click_action</td><td style="font-family:'SF Mono','Fira Mono',monospace;font-size:12px;color:#FBBC05;">{{DLV - Click Action}}</td></tr>
+                    <tr><td>click_label</td><td style="font-family:'SF Mono','Fira Mono',monospace;font-size:12px;color:#FBBC05;">{{Click Text}}</td></tr>
+                    <tr><td>click_section</td><td style="font-family:'SF Mono','Fira Mono',monospace;font-size:12px;color:#FBBC05;">{{DLV - Click Section}}</td></tr>
+                    <tr><td>click_destination</td><td style="font-family:'SF Mono','Fira Mono',monospace;font-size:12px;color:#FBBC05;">{{Click URL}}</td></tr>
+                    <tr><td>click_element_type</td><td style="font-family:'SF Mono','Fira Mono',monospace;font-size:12px;color:#FBBC05;">{{Click Element}}</td></tr>
+                    <tr><td>page_location</td><td style="font-family:'SF Mono','Fira Mono',monospace;font-size:12px;color:#FBBC05;">{{Page URL}}</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="step-block reveal">
+      <div class="step-num blue">2</div>
+      <div class="step-content">
+        <h3>Assign the Trigger to the Tag</h3>
+        <p>Scroll down to the <strong>Triggering</strong> section of your tag. Click the + button and select your CTA trigger. You can add multiple triggers to a single tag.</p>
+
+        <div class="flow">
+          <div class="flow-box trigger">⚡ TRIGGER — CTA Button Clicks</div>
+          <div class="flow-arrow">→</div>
+          <div class="flow-box tag">🏷 GA4 Event — click_cta</div>
+          <div class="flow-arrow">→</div>
+          <div class="flow-box active">📊 GA4 Property</div>
+        </div>
+
+        <div class="callout callout-tip">
+          <div class="callout-icon">🔑</div>
+          <div class="callout-body">
+            <h4>Use a GA4 Configuration Tag (Recommended)</h4>
+            <p>Instead of putting your Measurement ID directly in each event tag, create one <strong>Google Tag</strong> (configuration tag) with your Measurement ID, then reference it in event tags using "Measurement ID" → "Google Tag" field. This way, if your GA4 ID ever changes, you only update one tag.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- SPA TRACKING -->
+<div class="section" id="spa">
+  <h2 class="section-title reveal">Step 4 — SPA &amp; History Change Tracking</h2>
+  <p class="section-desc reveal">Single-page apps (React, Vue, Angular) don't reload the page on navigation — GTM's default Page View trigger won't fire. Here's how to fix it.</p>
+
+  <div class="steps-container">
+    <div class="step-block reveal">
+      <div class="step-num yellow">1</div>
+      <div class="step-content">
+        <h3>Enable History Change Built-In Variable</h3>
+        <p>In Variables → Configure, scroll to <strong>History</strong> and enable:</p>
+        <div class="var-chips">
+          <div class="var-chip" style="color:#FBBC05;border-color:rgba(251,188,5,0.25);background:rgba(251,188,5,0.1);">✓ History Source</div>
+          <div class="var-chip" style="color:#FBBC05;border-color:rgba(251,188,5,0.25);background:rgba(251,188,5,0.1);">✓ New History Fragment</div>
+          <div class="var-chip" style="color:#FBBC05;border-color:rgba(251,188,5,0.25);background:rgba(251,188,5,0.1);">✓ Old History Fragment</div>
+          <div class="var-chip" style="color:#FBBC05;border-color:rgba(251,188,5,0.25);background:rgba(251,188,5,0.1);">✓ New History State</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="step-block reveal">
+      <div class="step-num yellow">2</div>
+      <div class="step-content">
+        <h3>Create a History Change Trigger</h3>
+        <p>This trigger fires every time the SPA navigates to a new "page" via the browser History API (pushState / replaceState).</p>
+
+        <div class="gtm-mockup">
+          <div class="gtm-topbar">
+            <div class="gtm-topbar-logo"><div class="gtm-logo-icon">GTM</div>New Trigger — History Change</div>
+          </div>
+          <div class="gtm-body">
+            <div class="gtm-main" style="padding:24px;">
+              <div class="gtm-form">
+                <div class="gtm-field"><div class="gtm-label">Trigger Name</div><div class="gtm-input">🟡 TRIGGER — SPA History Change (Virtual Page View)</div></div>
+                <div class="gtm-field"><div class="gtm-label">Trigger Type</div><div class="gtm-select"><span>History Change</span><span>▾</span></div></div>
+                <div style="margin-top:16px;padding:12px;background:#f5f5f7;border-radius:8px;font-size:13px;color:#9aa0a6;">
+                  This trigger fires on: <strong style="color:#FBBC05;">All History Changes</strong>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="step-block reveal">
+      <div class="step-num yellow">3</div>
+      <div class="step-content">
+        <h3>Create a Virtual Page View Tag for the SPA</h3>
+        <p>Now create a GA4 Event tag for virtual page views, triggered by the History Change trigger above.</p>
+        <div class="gtm-mockup">
+          <div class="gtm-topbar">
+            <div class="gtm-topbar-logo"><div class="gtm-logo-icon">GTM</div>New Tag — SPA Page View</div>
+          </div>
+          <div class="gtm-body">
+            <div class="gtm-main" style="padding:24px;">
+              <div class="gtm-form">
+                <div class="gtm-field"><div class="gtm-label">Tag Name</div><div class="gtm-input">🏷 GA4 Event — Virtual Page View (SPA)</div></div>
+                <div class="gtm-field"><div class="gtm-label">Event Name</div><div class="gtm-input">page_view</div></div>
+                <div style="margin-top:8px;font-size:12px;color:#9aa0a6;margin-bottom:8px;">Parameters:</div>
+                <table class="gtm-table" style="background:#f5f5f7;border-radius:8px;overflow:hidden;border:1px solid #e5e5ea;">
+                  <thead><tr><th>Parameter</th><th>Value</th></tr></thead>
+                  <tbody>
+                    <tr><td>page_title</td><td style="font-family:'SF Mono','Fira Mono',monospace;font-size:12px;color:#FBBC05;">{{Page Title}}</td></tr>
+                    <tr><td>page_location</td><td style="font-family:'SF Mono','Fira Mono',monospace;font-size:12px;color:#FBBC05;">{{Page URL}}</td></tr>
+                    <tr><td>page_path</td><td style="font-family:'SF Mono','Fira Mono',monospace;font-size:12px;color:#FBBC05;">{{Page Path}}</td></tr>
+                  </tbody>
+                </table>
+                <div style="margin-top:12px;font-size:13px;color:#9aa0a6;">Trigger: <strong style="color:#FBBC05;">🟡 TRIGGER — SPA History Change</strong></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="step-block reveal">
+      <div class="step-num yellow">4</div>
+      <div class="step-content">
+        <h3>For Angular / React with dataLayer.push()</h3>
+        <p>For maximum control in SPAs, push custom events directly from your app code. Add this to your Angular Router events or React Router:</p>
+
+        <div class="code-block">
+          <div class="code-header">
+            <span class="code-lang">TypeScript (Angular)</span>
+            <button class="code-copy" onclick="copyCode(this)">Copy</button>
+          </div>
+          <div class="code-body">
+            <pre><span class="c">// In your AppComponent or Router service</span>
+<span class="k">import</span> { Router, NavigationEnd } <span class="k">from</span> <span class="s">'@angular/router'</span>;
+
+<span class="k">this</span>.router.events.subscribe(<span class="n">event</span> => {
+  <span class="k">if</span> (<span class="n">event</span> <span class="k">instanceof</span> NavigationEnd) {
+    (<span class="k">window</span> <span class="k">as</span> <span class="n">any</span>).dataLayer = (<span class="k">window</span> <span class="k">as</span> <span class="n">any</span>).dataLayer || [];
+    (<span class="k">window</span> <span class="k">as</span> <span class="n">any</span>).dataLayer.push({
+      <span class="s">'event'</span>: <span class="s">'virtualPageView'</span>,
+      <span class="s">'page_path'</span>: <span class="n">event</span>.urlAfterRedirects,
+      <span class="s">'page_title'</span>: document.title
+    });
+  }
+});</pre>
+          </div>
+        </div>
+
+        <div class="code-block">
+          <div class="code-header">
+            <span class="code-lang">JavaScript (React)</span>
+            <button class="code-copy" onclick="copyCode(this)">Copy</button>
+          </div>
+          <div class="code-body">
+            <pre><span class="c">// In React Router — useEffect on location change</span>
+<span class="k">import</span> { useLocation } <span class="k">from</span> <span class="s">'react-router-dom'</span>;
+
+<span class="k">const</span> <span class="n">location</span> = useLocation();
+
+useEffect(() => {
+  <span class="k">window</span>.dataLayer = <span class="k">window</span>.dataLayer || [];
+  <span class="k">window</span>.dataLayer.push({
+    <span class="s">'event'</span>: <span class="s">'virtualPageView'</span>,
+    <span class="s">'page_path'</span>: <span class="n">location</span>.pathname + <span class="n">location</span>.search,
+    <span class="s">'page_title'</span>: document.title
+  });
+}, [<span class="n">location</span>]);</pre>
+          </div>
+        </div>
+
+        <p>Then in GTM, create a <strong>Custom Event</strong> trigger that listens for <code class="mono">virtualPageView</code>:</p>
+        <div class="gtm-mockup" style="margin-top:12px;">
+          <div class="gtm-body">
+            <div class="gtm-main" style="padding:16px;">
+              <div class="gtm-form">
+                <div class="gtm-field"><div class="gtm-label">Trigger Type</div><div class="gtm-select"><span>Custom Event</span><span>▾</span></div></div>
+                <div class="gtm-field"><div class="gtm-label">Event Name</div><div class="gtm-input">virtualPageView</div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- CUSTOM DATALAYER PUSH -->
+<div class="section" id="custom-dl">
+  <h2 class="section-title reveal">Step 5 — Custom dataLayer Push for Enriched Click Data</h2>
+  <p class="section-desc reveal">Push additional context data to the dataLayer when specific elements are clicked. This lets you pass values that GTM can't auto-detect (like product IDs, section names, or user tiers).</p>
+
+  <div class="dl-visual reveal">
+<span class="dl-comment">// Example: Product card click with enriched data</span>
+<span class="dl-bracket">window.dataLayer.push({</span>
+  <span class="dl-key">'event'</span>: <span class="dl-event">'click_card'</span>,
+  <span class="dl-key">'click_category'</span>: <span class="dl-string">'Product Listing'</span>,
+  <span class="dl-key">'click_action'</span>: <span class="dl-string">'View Product'</span>,
+  <span class="dl-key">'click_label'</span>: <span class="dl-string">'Term Life Insurance — 5 Year'</span>,
+  <span class="dl-key">'click_section'</span>: <span class="dl-string">'product-cards'</span>,
+  <span class="dl-key">'click_destination'</span>: <span class="dl-string">'/products/term-life-5yr'</span>,
+  <span class="dl-key">'product_id'</span>: <span class="dl-string">'INS-TL-5YR-001'</span>,
+  <span class="dl-key">'product_category'</span>: <span class="dl-string">'Life Insurance'</span>,
+  <span class="dl-key">'user_segment'</span>: <span class="dl-string">'prospect'</span>
+<span class="dl-bracket">});</span>
+  </div>
+
+  <div class="callout callout-info reveal">
+    <div class="callout-icon">📐</div>
+    <div class="callout-body">
+      <h4>Create Data Layer Variables in GTM to Read These Values</h4>
+      <p>For each custom key you push (like <code class="mono">click_category</code>), create a corresponding <strong>Data Layer Variable</strong> in GTM: Variables → New → Data Layer Variable → enter the key name. This makes the value available as <code class="mono">{{DLV - Click Category}}</code> in your tags.</p>
+    </div>
+  </div>
+
+  <div class="steps-container" style="margin-top:32px;">
+    <div class="step-block reveal">
+      <div class="step-num blue">1</div>
+      <div class="step-content">
+        <h3>Create a Data Layer Variable in GTM</h3>
+        <div class="gtm-mockup">
+          <div class="gtm-topbar">
+            <div class="gtm-topbar-logo"><div class="gtm-logo-icon">GTM</div>New Variable — Data Layer</div>
+          </div>
+          <div class="gtm-body">
+            <div class="gtm-main" style="padding:24px;">
+              <div class="gtm-form">
+                <div class="gtm-field"><div class="gtm-label">Variable Name</div><div class="gtm-input">DLV - Click Category</div></div>
+                <div class="gtm-field"><div class="gtm-label">Variable Type</div><div class="gtm-select"><span>Data Layer Variable</span><span>▾</span></div></div>
+                <div class="gtm-field"><div class="gtm-label">Data Layer Variable Name</div><div class="gtm-input">click_category</div></div>
+                <div class="gtm-field"><div class="gtm-label">Data Layer Version</div><div class="gtm-select"><span>Version 2 (recommended)</span><span>▾</span></div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <p style="margin-top:12px;color:var(--text2);">Repeat this for each key: <code class="mono">click_action</code>, <code class="mono">click_section</code>, <code class="mono">product_id</code>, etc.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- DEBUG SECTION -->
+<div class="section" id="debug">
+  <h2 class="section-title reveal">Step 6 — Preview &amp; Debug in GTM</h2>
+  <p class="section-desc reveal">Always validate your setup before publishing. GTM's Preview mode lets you see every tag, trigger, and variable value in real-time.</p>
+
+  <div class="steps-container">
+    <div class="step-block reveal">
+      <div class="step-num blue">1</div>
+      <div class="step-content">
+        <h3>Enter Preview Mode</h3>
+        <p>Click the blue <strong>Preview</strong> button in the top-right of GTM. Enter your site URL and click <strong>Connect</strong>. GTM Tag Assistant will open in a new tab alongside your site.</p>
+      </div>
+    </div>
+    <div class="step-block reveal">
+      <div class="step-num blue">2</div>
+      <div class="step-content">
+        <h3>Click Elements on Your Site</h3>
+        <p>Click a button or link. In Tag Assistant, you should see:</p>
+        <div class="callout callout-tip">
+          <div class="callout-icon">✅</div>
+          <div class="callout-body">
+            <h4>What to Look For</h4>
+            <p>
+              → In the left panel, a new <strong>"Click"</strong> event appears<br>
+              → Under <strong>Tags Fired</strong>: your GA4 event tag appears in green<br>
+              → Under <strong>Variables</strong>: <code class="mono">Click Text</code>, <code class="mono">Click URL</code> show expected values<br>
+              → Under <strong>Data Layer</strong>: your pushed keys appear with correct values
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="step-block reveal">
+      <div class="step-num blue">3</div>
+      <div class="step-content">
+        <h3>Publish When Ready</h3>
+        <p>Once everything validates, click <strong>Submit</strong> in GTM → add a version name (e.g., <em>"v1.2 — CTA Click Tracking"</em>) → click <strong>Publish</strong>. Your tracking is now live.</p>
+        <div class="callout callout-warn">
+          <div class="callout-icon">⚠️</div>
+          <div class="callout-body">
+            <h4>Version Naming Best Practice</h4>
+            <p>Always name your versions descriptively: <code class="mono">v1.2 — Added CTA Click Tracking + Phone Clicks</code>. This creates an audit trail and lets you roll back quickly if something breaks.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════ -->
+<!-- PART 2: MARKETING PIXELS                                     -->
+<!-- ══════════════════════════════════════════════════════════════ -->
+
+<div style="background:#f0f7ff;border-top:1px solid #e5e5ea;border-bottom:1px solid #e5e5ea;margin-top:40px;">
+  <div class="part-header" id="part2">
+    <div class="part-number">// PART TWO</div>
+    <h2 class="part-title">Marketing Pixels<br><span style="background:linear-gradient(90deg,var(--accent2),#ec4899);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;">via GTM</span></h2>
+    <p class="part-desc">Step-by-step implementation for 15+ advertising and analytics pixels — all deployed through Google Tag Manager without touching your site's code.</p>
+    <div class="part-stripe stripe-purple"></div>
+  </div>
+</div>
+
+<div class="section section-sm">
+  <div class="callout callout-info reveal">
+    <div class="callout-icon">🔑</div>
+    <div class="callout-body">
+      <h4>The GTM Pixel Workflow (applies to all pixels below)</h4>
+      <p>
+        <strong>1.</strong> Get your Pixel ID / Account ID from the ad platform<br>
+        <strong>2.</strong> In GTM: Tags → New → Choose tag type (or Custom HTML if no native template)<br>
+        <strong>3.</strong> Enter your Pixel ID and configure event parameters<br>
+        <strong>4.</strong> Assign a Trigger (Page View, Click, Custom Event, etc.)<br>
+        <strong>5.</strong> Preview → validate → Publish
+      </p>
+    </div>
+  </div>
+</div>
+
+<div class="section" id="pixels">
+  <div class="section-label reveal">All Pixel Implementations</div>
+  <h2 class="section-title reveal">15+ Marketing Pixels, Step by Step</h2>
+  <p class="section-desc reveal">Each pixel below includes where to find your ID, which GTM tag type to use, and what triggers to assign. Expand any card for detailed code.</p>
+
+  <!-- ─────────── META / FACEBOOK ─────────── -->
+  <div class="pixel-grid reveal">
+
+    <div class="pixel-card">
+      <div class="pixel-card-header">
+        <div class="pixel-logo" style="background:linear-gradient(135deg,#1877F2,#42A5F5);">𝕗</div>
+        <div class="pixel-card-info">
+          <h3>Meta (Facebook) Pixel</h3>
+          <p>Conversion tracking, retargeting, Lookalike Audiences</p>
+        </div>
+      </div>
+      <div class="pixel-card-body">
+        <div class="pixel-step">
+          <div class="pixel-step-num">1</div>
+          <div class="pixel-step-text"><strong>Find your Pixel ID:</strong> Meta Business Suite → Events Manager → Data Sources → your pixel → Settings → Pixel ID (a 15-16 digit number)</div>
+        </div>
+        <div class="pixel-step">
+          <div class="pixel-step-num">2</div>
+          <div class="pixel-step-text"><strong>GTM → Tags → New.</strong> Search for <strong>"Facebook Pixel"</strong> in the Community Template Gallery (by Facebook) <span class="pixel-tag" style="background:rgba(66,133,244,0.15);color:#4285F4;">Template</span></div>
+        </div>
+        <div class="pixel-step">
+          <div class="pixel-step-num">3</div>
+          <div class="pixel-step-text"><strong>Tag Config:</strong> Set Pixel ID, Event Name = <strong>PageView</strong>. For conversions: duplicate the tag, set Event = <strong>Lead</strong> or <strong>Purchase</strong></div>
+        </div>
+        <div class="pixel-step">
+          <div class="pixel-step-num">4</div>
+          <div class="pixel-step-text"><strong>Triggers:</strong> PageView tag → All Pages. Lead tag → your Form Submitted trigger or Thank You page URL trigger</div>
+        </div>
+        <div class="code-block" style="margin-top:12px;">
+          <div class="code-header"><span class="code-lang">Custom HTML (fallback if no template)</span><button class="code-copy" onclick="copyCode(this)">Copy</button></div>
+          <div class="code-body"><pre><span class="p">&lt;</span><span class="k">script</span><span class="p">&gt;</span>
+!function(f,b,e,v,n,t,s){
+  <span class="k">if</span>(f.fbq)<span class="k">return</span>;n=f.fbq=<span class="k">function</span>(){...};
+  fbq(<span class="s">'init'</span>, <span class="s">'YOUR_PIXEL_ID'</span>);
+  fbq(<span class="s">'track'</span>, <span class="s">'PageView'</span>);
+<span class="p">}(</span>window, document,...<span class="p">);</span>
+<span class="p">&lt;/</span><span class="k">script</span><span class="p">&gt;</span></pre></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ─────────── GOOGLE ADS ─────────── -->
+    <div class="pixel-card">
+      <div class="pixel-card-header">
+        <div class="pixel-logo" style="background:linear-gradient(135deg,#4285F4,#FBBC05);">Ads</div>
+        <div class="pixel-card-info">
+          <h3>Google Ads Conversion Tracking</h3>
+          <p>Search, Display, Shopping conversion measurement</p>
+        </div>
+      </div>
+      <div class="pixel-card-body">
+        <div class="pixel-step">
+          <div class="pixel-step-num">1</div>
+          <div class="pixel-step-text"><strong>Find IDs:</strong> Google Ads → Tools → Conversions → select conversion → Tag Setup → Use Google Tag Manager. Note the <strong>Conversion ID</strong> (AW-XXXXXXXXXX) and <strong>Conversion Label</strong></div>
+        </div>
+        <div class="pixel-step">
+          <div class="pixel-step-num">2</div>
+          <div class="pixel-step-text"><strong>GTM → Tags → New → Google Ads: Conversion Tracking</strong> <span class="pixel-tag" style="background:rgba(52,168,83,0.15);color:#34A853;">Native Tag</span></div>
+        </div>
+        <div class="pixel-step">
+          <div class="pixel-step-num">3</div>
+          <div class="pixel-step-text">Enter your <strong>Conversion ID</strong> and <strong>Conversion Label</strong>. Optionally set <strong>Conversion Value</strong> from a dataLayer variable</div>
+        </div>
+        <div class="pixel-step">
+          <div class="pixel-step-num">4</div>
+          <div class="pixel-step-text"><strong>Trigger:</strong> Thank You page URL trigger or form submission custom event. Also add a <strong>Google Ads Remarketing</strong> tag (separate tag) → All Pages</div>
+        </div>
+        <div class="callout callout-tip" style="margin-top:8px;padding:10px 14px;">
+          <div class="callout-icon" style="font-size:14px;">💡</div>
+          <div class="callout-body"><p style="font-size:12px;">Also create a separate <strong>Google Ads Remarketing</strong> tag (tag type: Google Ads Remarketing) → trigger on All Pages. This builds your retargeting audience.</p></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ─────────── TIKTOK ─────────── -->
+    <div class="pixel-card">
+      <div class="pixel-card-header">
+        <div class="pixel-logo" style="background:#000;border:1px solid rgba(255,255,255,0.1);">♪</div>
+        <div class="pixel-card-info">
+          <h3>TikTok Pixel</h3>
+          <p>TikTok Ads conversion & audience tracking</p>
+        </div>
+      </div>
+      <div class="pixel-card-body">
+        <div class="pixel-step">
+          <div class="pixel-step-num">1</div>
+          <div class="pixel-step-text"><strong>Find Pixel ID:</strong> TikTok Ads Manager → Assets → Events → Web Events → your Pixel → Pixel ID</div>
+        </div>
+        <div class="pixel-step">
+          <div class="pixel-step-num">2</div>
+          <div class="pixel-step-text"><strong>GTM → Tags → New → search Community Templates</strong> for <strong>"TikTok Pixel"</strong> <span class="pixel-tag" style="background:rgba(66,133,244,0.15);color:#4285F4;">Template</span></div>
+        </div>
+        <div class="pixel-step">
+          <div class="pixel-step-num">3</div>
+          <div class="pixel-step-text">Enter Pixel ID, set Event Type = <strong>PageView</strong> for base, then <strong>Lead</strong> or <strong>CompleteRegistration</strong> for conversions</div>
+        </div>
+        <div class="pixel-step">
+          <div class="pixel-step-num">4</div>
+          <div class="pixel-step-text"><strong>Triggers:</strong> PageView → All Pages. Conversion events → specific conversion triggers (form submitted, thank you page)</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ─────────── LINKEDIN ─────────── -->
+    <div class="pixel-card">
+      <div class="pixel-card-header">
+        <div class="pixel-logo" style="background:#0077B5;">in</div>
+        <div class="pixel-card-info">
+          <h3>LinkedIn Insight Tag</h3>
+          <p>B2B audience targeting, conversion tracking</p>
+        </div>
+      </div>
+      <div class="pixel-card-body">
+        <div class="pixel-step">
+          <div class="pixel-step-num">1</div>
+          <div class="pixel-step-text"><strong>Find Partner ID:</strong> LinkedIn Campaign Manager → Analyze → Insight Tag → the numeric Partner ID in the base tag script</div>
+        </div>
+        <div class="pixel-step">
+          <div class="pixel-step-num">2</div>
+          <div class="pixel-step-text"><strong>GTM → Custom HTML tag.</strong> No native GTM template — paste the LinkedIn base tag script. Add the noscript fallback in a <strong>separate Custom HTML tag</strong> or directly in your HTML</div>
+        </div>
+        <div class="code-block" style="margin-top:8px;">
+          <div class="code-header"><span class="code-lang">Custom HTML</span><button class="code-copy" onclick="copyCode(this)">Copy</button></div>
+          <div class="code-body"><pre><span class="p">&lt;</span><span class="k">script</span> type=<span class="s">"text/javascript"</span><span class="p">&gt;</span>
+_linkedin_partner_id = <span class="s">"YOUR_PARTNER_ID"</span>;
+window._linkedin_data_partner_ids = 
+  window._linkedin_data_partner_ids || [];
+window._linkedin_data_partner_ids.push(
+  _linkedin_partner_id);
+<span class="p">&lt;/</span><span class="k">script</span><span class="p">&gt;</span>
+<span class="p">&lt;</span><span class="k">script</span> type=<span class="s">"text/javascript"</span><span class="p">&gt;</span>
+(<span class="k">function</span>(l) {
+  <span class="k">if</span> (!l){window.lintrk = <span class="k">function</span>(a,b){...};
+  <span class="k">var</span> s = document.createElement(<span class="s">'script'</span>);
+  s.type = <span class="s">'text/javascript'</span>;
+  s.async = <span class="k">true</span>;
+  s.src = <span class="s">'https://snap.licdn.com/li.lms-analytics/insight.min.js'</span>;
+  document.head.appendChild(s);
+  }
+})(<span class="k">window</span>.lintrk);
+<span class="p">&lt;/</span><span class="k">script</span><span class="p">&gt;</span></pre></div>
+        </div>
+        <div class="pixel-step" style="margin-top:8px;">
+          <div class="pixel-step-num">3</div>
+          <div class="pixel-step-text"><strong>Trigger:</strong> All Pages. For conversion events: add <code class="mono">lintrk('track', {conversion_id: XXXXX})</code> in a separate tag on your conversion trigger</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ─────────── TWITTER/X ─────────── -->
+    <div class="pixel-card">
+      <div class="pixel-card-header">
+        <div class="pixel-logo" style="background:#000;font-size:16px;font-weight:900;">𝕏</div>
+        <div class="pixel-card-info">
+          <h3>X (Twitter) Pixel</h3>
+          <p>Twitter Ads website tag & conversion tracking</p>
+        </div>
+      </div>
+      <div class="pixel-card-body">
+        <div class="pixel-step">
+          <div class="pixel-step-num">1</div>
+          <div class="pixel-step-text"><strong>Find Pixel ID:</strong> X Ads Manager → Tools → Events Manager → your event source → Pixel code. The ID is in <code class="mono">twq('init','XXXXXXX')</code></div>
+        </div>
+        <div class="pixel-step">
+          <div class="pixel-step-num">2</div>
+          <div class="pixel-step-text"><strong>GTM → Custom HTML</strong> (or search Community Templates for "Twitter Pixel")</div>
+        </div>
+        <div class="code-block">
+          <div class="code-header"><span class="code-lang">Custom HTML</span><button class="code-copy" onclick="copyCode(this)">Copy</button></div>
+          <div class="code-body"><pre><span class="p">&lt;</span><span class="k">script</span><span class="p">&gt;</span>
+!<span class="k">function</span>(e,t,n,s,u,a){...}(
+  window,document,<span class="s">'script'</span>);
+twq(<span class="s">'init'</span>,<span class="s">'YOUR_PIXEL_ID'</span>);
+twq(<span class="s">'track'</span>,<span class="s">'PageView'</span>);
+<span class="p">&lt;/</span><span class="k">script</span><span class="p">&gt;</span></pre></div>
+        </div>
+        <div class="pixel-step">
+          <div class="pixel-step-num">3</div>
+          <div class="pixel-step-text"><strong>Trigger:</strong> All Pages. For conversion events: duplicate and set <code class="mono">twq('track','Purchase')</code> with conversion trigger</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ─────────── PINTEREST ─────────── -->
+    <div class="pixel-card">
+      <div class="pixel-card-header">
+        <div class="pixel-logo" style="background:#E60023;font-size:20px;">𝐏</div>
+        <div class="pixel-card-info">
+          <h3>Pinterest Tag</h3>
+          <p>Pinterest Ads conversions and audience building</p>
+        </div>
+      </div>
+      <div class="pixel-card-body">
+        <div class="pixel-step">
+          <div class="pixel-step-num">1</div>
+          <div class="pixel-step-text"><strong>Find Tag ID:</strong> Pinterest Ads → Ads → Conversions → your tag → the numeric Tag ID</div>
+        </div>
+        <div class="pixel-step">
+          <div class="pixel-step-num">2</div>
+          <div class="pixel-step-text"><strong>GTM → Custom HTML</strong> or search Community Templates for "Pinterest Tag"</div>
+        </div>
+        <div class="code-block">
+          <div class="code-header"><span class="code-lang">Custom HTML — Base Tag</span><button class="code-copy" onclick="copyCode(this)">Copy</button></div>
+          <div class="code-body"><pre><span class="p">&lt;</span><span class="k">script</span><span class="p">&gt;</span>
+!<span class="k">function</span>(e){...}(window);
+pintrk(<span class="s">'load'</span>, <span class="s">'YOUR_TAG_ID'</span>);
+pintrk(<span class="s">'page'</span>);
+<span class="p">&lt;/</span><span class="k">script</span><span class="p">&gt;</span></pre></div>
+        </div>
+        <div class="pixel-step">
+          <div class="pixel-step-num">3</div>
+          <div class="pixel-step-text"><strong>Conversion events:</strong> <code class="mono">pintrk('track', 'lead')</code> or <code class="mono">pintrk('track', 'checkout')</code> — fire on conversion triggers</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ─────────── SNAPCHAT ─────────── -->
+    <div class="pixel-card">
+      <div class="pixel-card-header">
+        <div class="pixel-logo" style="background:#FFFC00;font-size:20px;">👻</div>
+        <div class="pixel-card-info">
+          <h3>Snapchat Pixel</h3>
+          <p>Snap Ads conversions and Snap Audience Match</p>
+        </div>
+      </div>
+      <div class="pixel-card-body">
+        <div class="pixel-step">
+          <div class="pixel-step-num">1</div>
+          <div class="pixel-step-text"><strong>Find Pixel ID:</strong> Snapchat Ads Manager → Business → Snap Pixel → your Pixel ID</div>
+        </div>
+        <div class="pixel-step">
+          <div class="pixel-step-num">2</div>
+          <div class="pixel-step-text"><strong>GTM → Custom HTML.</strong> Search Community Templates for "Snapchat Pixel" for a template option <span class="pixel-tag" style="background:rgba(66,133,244,0.15);color:#4285F4;">Template</span></div>
+        </div>
+        <div class="code-block">
+          <div class="code-header"><span class="code-lang">Custom HTML</span><button class="code-copy" onclick="copyCode(this)">Copy</button></div>
+          <div class="code-body"><pre><span class="p">&lt;</span><span class="k">script</span><span class="p">&gt;</span>
+(function(e,t,n){...})
+  (window,document,<span class="s">'script'</span>);
+snaptr(<span class="s">'init'</span>,<span class="s">'YOUR_PIXEL_ID'</span>);
+snaptr(<span class="s">'track'</span>,<span class="s">'PAGE_VIEW'</span>);
+<span class="p">&lt;/</span><span class="k">script</span><span class="p">&gt;</span></pre></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ─────────── MICROSOFT/BING ─────────── -->
+    <div class="pixel-card">
+      <div class="pixel-card-header">
+        <div class="pixel-logo" style="background:linear-gradient(135deg,#00A4EF,#FFB900);">Bing</div>
+        <div class="pixel-card-info">
+          <h3>Microsoft Clarity + Bing UET</h3>
+          <p>Bing Ads conversions + Microsoft Clarity heatmaps</p>
+        </div>
+      </div>
+      <div class="pixel-card-body">
+        <div class="pixel-step">
+          <div class="pixel-step-num">1</div>
+          <div class="pixel-step-text"><strong>UET Tag ID:</strong> Microsoft Advertising → Tools → UET Tags → your tag → Tag ID. <strong>Clarity ID:</strong> clarity.microsoft.com → your project → Settings → Project ID</div>
+        </div>
+        <div class="pixel-step">
+          <div class="pixel-step-num">2</div>
+          <div class="pixel-step-text"><strong>GTM → Community Templates:</strong> Search "Microsoft Clarity" for heatmaps. For UET: search "Microsoft UET" or use Custom HTML</div>
+        </div>
+        <div class="pixel-step">
+          <div class="pixel-step-num">3</div>
+          <div class="pixel-step-text"><strong>Clarity tag:</strong> Enter Project ID → trigger All Pages. <strong>UET tag:</strong> Enter UET Tag ID → trigger All Pages. Add conversion goal tag on conversion triggers</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ─────────── HOTJAR ─────────── -->
+    <div class="pixel-card">
+      <div class="pixel-card-header">
+        <div class="pixel-logo" style="background:linear-gradient(135deg,#F54033,#FF8C00);">Hj</div>
+        <div class="pixel-card-info">
+          <h3>Hotjar</h3>
+          <p>Session recordings, heatmaps, user feedback</p>
+        </div>
+      </div>
+      <div class="pixel-card-body">
+        <div class="pixel-step">
+          <div class="pixel-step-num">1</div>
+          <div class="pixel-step-text"><strong>Find Site ID:</strong> Hotjar → Settings → Sites → your site → Site ID (a 7-digit number)</div>
+        </div>
+        <div class="pixel-step">
+          <div class="pixel-step-num">2</div>
+          <div class="pixel-step-text"><strong>GTM → Custom HTML.</strong> Community Template available — search "Hotjar Tracking Code" <span class="pixel-tag" style="background:rgba(66,133,244,0.15);color:#4285F4;">Template</span></div>
+        </div>
+        <div class="code-block">
+          <div class="code-header"><span class="code-lang">Custom HTML</span><button class="code-copy" onclick="copyCode(this)">Copy</button></div>
+          <div class="code-body"><pre><span class="p">&lt;</span><span class="k">script</span><span class="p">&gt;</span>
+(<span class="k">function</span>(h,o,t,j,a,r){
+  h.hj=h.hj||<span class="k">function</span>(){...};
+  h._hjSettings={hjid:<span class="v">YOUR_SITE_ID</span>,hjsv:<span class="v">6</span>};
+  a=o.getElementsByTagName(<span class="s">'head'</span>)[<span class="v">0</span>];
+  r=o.createElement(<span class="s">'script'</span>);
+  r.async=<span class="k">true</span>;
+  r.src=t+h._hjSettings.hjid+j+h._hjSettings.hjsv;
+  a.appendChild(r);
+})(<span class="k">window</span>,document,
+  <span class="s">'https://static.hotjar.com/c/hotjar-'</span>,
+  <span class="s">'.js?sv='</span>);
+<span class="p">&lt;/</span><span class="k">script</span><span class="p">&gt;</span></pre></div>
+        </div>
+        <div class="pixel-step">
+          <div class="pixel-step-num">3</div>
+          <div class="pixel-step-text"><strong>Trigger:</strong> All Pages. Optionally set page URL conditions to exclude internal/staging pages</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ─────────── HUBSPOT ─────────── -->
+    <div class="pixel-card">
+      <div class="pixel-card-header">
+        <div class="pixel-logo" style="background:linear-gradient(135deg,#FF7A59,#FF5733);">Hs</div>
+        <div class="pixel-card-info">
+          <h3>HubSpot Tracking Code</h3>
+          <p>CRM contact tracking, lead attribution</p>
+        </div>
+      </div>
+      <div class="pixel-card-body">
+        <div class="pixel-step">
+          <div class="pixel-step-num">1</div>
+          <div class="pixel-step-text"><strong>Find Hub ID:</strong> HubSpot → Settings → Account Setup → Account Defaults → Hub ID (or in the tracking code URL: <code class="mono">js.hs-scripts.com/YOUR_HUB_ID.js</code>)</div>
+        </div>
+        <div class="pixel-step">
+          <div class="pixel-step-num">2</div>
+          <div class="pixel-step-text"><strong>GTM → Tags → New → Custom HTML.</strong> HubSpot also has a Community Template available</div>
+        </div>
+        <div class="code-block">
+          <div class="code-header"><span class="code-lang">Custom HTML</span><button class="code-copy" onclick="copyCode(this)">Copy</button></div>
+          <div class="code-body"><pre><span class="p">&lt;</span><span class="k">script</span>
+  type=<span class="s">"text/javascript"</span>
+  id=<span class="s">"hs-script-loader"</span>
+  async defer
+  src=<span class="s">"//js.hs-scripts.com/YOUR_HUB_ID.js"</span>
+<span class="p">&gt;&lt;/</span><span class="k">script</span><span class="p">&gt;</span></pre></div>
+        </div>
+        <div class="pixel-step">
+          <div class="pixel-step-num">3</div>
+          <div class="pixel-step-text"><strong>Trigger:</strong> All Pages (DOM Ready preferred for HubSpot to ensure proper initialization)</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ─────────── INTERCOM ─────────── -->
+    <div class="pixel-card">
+      <div class="pixel-card-header">
+        <div class="pixel-logo" style="background:linear-gradient(135deg,#286EFA,#1347E0);">🗨</div>
+        <div class="pixel-card-info">
+          <h3>Intercom</h3>
+          <p>Live chat, customer messaging, user identity</p>
+        </div>
+      </div>
+      <div class="pixel-card-body">
+        <div class="pixel-step">
+          <div class="pixel-step-num">1</div>
+          <div class="pixel-step-text"><strong>Find App ID:</strong> Intercom → Settings → Installation → your app_id string (e.g., <code class="mono">abc12345</code>)</div>
+        </div>
+        <div class="pixel-step">
+          <div class="pixel-step-num">2</div>
+          <div class="pixel-step-text"><strong>GTM → Custom HTML tag</strong> — no native GTM template, use Custom HTML</div>
+        </div>
+        <div class="code-block">
+          <div class="code-header"><span class="code-lang">Custom HTML</span><button class="code-copy" onclick="copyCode(this)">Copy</button></div>
+          <div class="code-body"><pre><span class="p">&lt;</span><span class="k">script</span><span class="p">&gt;</span>
+window.intercomSettings = {
+  <span class="s">app_id</span>: <span class="s">"YOUR_APP_ID"</span>
+};
+(<span class="k">function</span>(){
+  <span class="k">var</span> w=window,ic=w.Intercom;
+  <span class="k">if</span>(<span class="k">typeof</span> ic===<span class="s">"function"</span>){
+    ic(<span class="s">'reattach_activator'</span>);
+  } <span class="k">else</span> {
+    <span class="k">var</span> d=document,i=<span class="k">function</span>(){...};
+    ...load intercom script...
+  }
+})();
+<span class="p">&lt;/</span><span class="k">script</span><span class="p">&gt;</span></pre></div>
+        </div>
+        <div class="pixel-step">
+          <div class="pixel-step-num">3</div>
+          <div class="pixel-step-text"><strong>Trigger:</strong> DOM Ready — All Pages. If you have user data (logged-in users), pass <code class="mono">user_id</code>, <code class="mono">email</code>, <code class="mono">name</code> in <code class="mono">intercomSettings</code> via dataLayer variables</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ─────────── CRITEO ─────────── -->
+    <div class="pixel-card">
+      <div class="pixel-card-header">
+        <div class="pixel-logo" style="background:linear-gradient(135deg,#F7671F,#e8490a);">Crt</div>
+        <div class="pixel-card-info">
+          <h3>Criteo OneTag</h3>
+          <p>Retargeting, dynamic product ads</p>
+        </div>
+      </div>
+      <div class="pixel-card-body">
+        <div class="pixel-step">
+          <div class="pixel-step-num">1</div>
+          <div class="pixel-step-text"><strong>Find Account ID:</strong> Criteo Management Center → Assets → Website Events → OneTag → Account ID and Partner ID</div>
+        </div>
+        <div class="pixel-step">
+          <div class="pixel-step-num">2</div>
+          <div class="pixel-step-text"><strong>GTM → Community Templates → search "Criteo OneTag"</strong> <span class="pixel-tag" style="background:rgba(66,133,244,0.15);color:#4285F4;">Template</span></div>
+        </div>
+        <div class="pixel-step">
+          <div class="pixel-step-num">3</div>
+          <div class="pixel-step-text">Configure the template: Set Account ID, select Event Type = <code class="mono">viewHome</code> for homepage, <code class="mono">viewItem</code> for product pages, <code class="mono">trackTransaction</code> for purchases</div>
+        </div>
+        <div class="pixel-step">
+          <div class="pixel-step-num">4</div>
+          <div class="pixel-step-text"><strong>Triggers:</strong> Use page path conditions to fire specific event types on specific pages (e.g., <code class="mono">Page Path contains /product/</code>)</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ─────────── TABOOLA ─────────── -->
+    <div class="pixel-card">
+      <div class="pixel-card-header">
+        <div class="pixel-logo" style="background:linear-gradient(135deg,#00C8FF,#005C99);">Tab</div>
+        <div class="pixel-card-info">
+          <h3>Taboola Pixel</h3>
+          <p>Native advertising conversions and retargeting</p>
+        </div>
+      </div>
+      <div class="pixel-card-body">
+        <div class="pixel-step">
+          <div class="pixel-step-num">1</div>
+          <div class="pixel-step-text"><strong>Find Account ID:</strong> Taboola Backstage → Campaigns → Conversions → Pixel → Account ID in the script</div>
+        </div>
+        <div class="pixel-step">
+          <div class="pixel-step-num">2</div>
+          <div class="pixel-step-text"><strong>GTM → Custom HTML</strong> — paste base Taboola pixel code</div>
+        </div>
+        <div class="code-block">
+          <div class="code-header"><span class="code-lang">Custom HTML — Base Pixel</span><button class="code-copy" onclick="copyCode(this)">Copy</button></div>
+          <div class="code-body"><pre><span class="p">&lt;</span><span class="k">script</span> type=<span class="s">'text/javascript'</span><span class="p">&gt;</span>
+window._tfa = window._tfa || [];
+window._tfa.push(
+  {notify: <span class="s">'event'</span>, name: <span class="s">'page_view'</span>, 
+   id: <span class="v">YOUR_ACCOUNT_ID</span>}
+);
+!<span class="k">function</span>(t,f,a,x){...}
+  (document,<span class="s">'script'</span>,
+   <span class="s">'https://cdn.taboola.com/libtrc/unip/YOUR_ID/tfa.js'</span>);
+<span class="p">&lt;/</span><span class="k">script</span><span class="p">&gt;</span></pre></div>
+        </div>
+        <div class="pixel-step">
+          <div class="pixel-step-num">3</div>
+          <div class="pixel-step-text"><strong>Trigger:</strong> All Pages. For conversions: add <code class="mono">window._tfa.push({notify:'event',name:'lead',id:YOUR_ID})</code> in a separate tag on conversion triggers</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ─────────── OUTBRAIN ─────────── -->
+    <div class="pixel-card">
+      <div class="pixel-card-header">
+        <div class="pixel-logo" style="background:linear-gradient(135deg,#FF6900,#cc4a00);">Ob</div>
+        <div class="pixel-card-info">
+          <h3>Outbrain Pixel</h3>
+          <p>Native content ad conversions</p>
+        </div>
+      </div>
+      <div class="pixel-card-body">
+        <div class="pixel-step">
+          <div class="pixel-step-num">1</div>
+          <div class="pixel-step-text"><strong>Find Pixel ID:</strong> Outbrain Amplify → Manage → Conversions → Pixel → your pixel ID (OB_ prefix string)</div>
+        </div>
+        <div class="pixel-step">
+          <div class="pixel-step-num">2</div>
+          <div class="pixel-step-text"><strong>GTM → Custom HTML</strong> — paste Outbrain SmartPixel</div>
+        </div>
+        <div class="code-block">
+          <div class="code-header"><span class="code-lang">Custom HTML</span><button class="code-copy" onclick="copyCode(this)">Copy</button></div>
+          <div class="code-body"><pre><span class="p">&lt;</span><span class="k">script</span><span class="p">&gt;</span>
+!<span class="k">function</span>(_window, _document){...}
+  (window, document);
+obApi(<span class="s">'init'</span>, <span class="s">'YOUR_PIXEL_ID'</span>);
+obApi(<span class="s">'track'</span>, <span class="s">'PAGE_VIEW'</span>);
+<span class="p">&lt;/</span><span class="k">script</span><span class="p">&gt;</span></pre></div>
+        </div>
+        <div class="pixel-step">
+          <div class="pixel-step-num">3</div>
+          <div class="pixel-step-text"><strong>Conversion tracking:</strong> Duplicate the tag, change <code class="mono">track</code> event to <code class="mono">LEAD</code> or <code class="mono">PURCHASE</code>, fire on your conversion trigger</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ─────────── ADOBE ANALYTICS ─────────── -->
+    <div class="pixel-card">
+      <div class="pixel-card-header">
+        <div class="pixel-logo" style="background:linear-gradient(135deg,#FF0000,#cc0000);font-size:14px;font-weight:900;">AA</div>
+        <div class="pixel-card-info">
+          <h3>Adobe Analytics via GTM</h3>
+          <p>Enterprise analytics — AppMeasurement via GTM</p>
+        </div>
+      </div>
+      <div class="pixel-card-body">
+        <div class="callout callout-warn" style="margin-bottom:12px;padding:10px 12px;">
+          <div class="callout-icon" style="font-size:14px;">⚠️</div>
+          <div class="callout-body"><p style="font-size:12px;">Adobe Analytics is typically deployed via <strong>Adobe Launch/Tags</strong>, not GTM. However, if you must use GTM, here's how.</p></div>
+        </div>
+        <div class="pixel-step">
+          <div class="pixel-step-num">1</div>
+          <div class="pixel-step-text"><strong>Get your Report Suite ID</strong> from Adobe Analytics Admin → Report Suites</div>
+        </div>
+        <div class="pixel-step">
+          <div class="pixel-step-num">2</div>
+          <div class="pixel-step-text"><strong>GTM → Custom HTML</strong> — load AppMeasurement library, then set <code class="mono">s.pageName</code>, <code class="mono">s.eVarN</code>, <code class="mono">s.propN</code>, call <code class="mono">s.t()</code> for page views or <code class="mono">s.tl()</code> for link tracking</div>
+        </div>
+        <div class="pixel-step">
+          <div class="pixel-step-num">3</div>
+          <div class="pixel-step-text">Strongly recommended: Use <strong>Adobe Experience Platform Tags (Launch)</strong> for full Adobe Analytics implementation instead — it has purpose-built extensions for AA</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ─────────── GA4 (bonus) ─────────── -->
+    <div class="pixel-card">
+      <div class="pixel-card-header">
+        <div class="pixel-logo" style="background:linear-gradient(135deg,#E37400,#FBBC05);">GA4</div>
+        <div class="pixel-card-info">
+          <h3>Google Analytics 4 (Base)</h3>
+          <p>Core measurement — if not already installed</p>
+        </div>
+      </div>
+      <div class="pixel-card-body">
+        <div class="pixel-step">
+          <div class="pixel-step-num">1</div>
+          <div class="pixel-step-text"><strong>Find Measurement ID:</strong> GA4 Admin → Data Streams → your stream → Measurement ID (G-XXXXXXXXXX)</div>
+        </div>
+        <div class="pixel-step">
+          <div class="pixel-step-num">2</div>
+          <div class="pixel-step-text"><strong>GTM → Tags → New → Google Tag</strong> (the new unified tag, replaces the old GA4 Configuration tag) <span class="pixel-tag" style="background:rgba(52,168,83,0.15);color:#34A853;">Native Tag</span></div>
+        </div>
+        <div class="pixel-step">
+          <div class="pixel-step-num">3</div>
+          <div class="pixel-step-text">Enter your Measurement ID. <strong>Trigger:</strong> All Pages. This single tag loads the GA4 library and fires the initial <code class="mono">page_view</code></div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /pixel-grid -->
+
+  <!-- PIXEL QUICK REFERENCE TABLE -->
+  <div class="reveal" style="margin-top:60px;">
+    <h3 style="font-family:'Inter',-apple-system,sans-serif;font-size:22px;font-weight:700;margin-bottom:8px;">Quick Reference — All Pixels at a Glance</h3>
+    <p style="color:var(--text2);margin-bottom:24px;">Use this table for knowledge transfer and onboarding documentation.</p>
+
+    <div style="overflow-x:auto;">
+      <table class="tax-table">
+        <thead>
+          <tr>
+            <th>Platform</th>
+            <th>ID Type</th>
+            <th>GTM Tag Type</th>
+            <th>Base Trigger</th>
+            <th>Conversion Trigger</th>
+            <th>Notes</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>Meta (Facebook)</strong></td><td class="param">Pixel ID (15-16 digits)</td><td>Community Template</td><td>All Pages</td><td>Form submit / Thank You URL</td><td class="example">Standard Events: PageView, Lead, Purchase, ViewContent</td></tr>
+          <tr><td><strong>Google Ads</strong></td><td class="param">AW-XXXXXXXXXX + Label</td><td>Native GTM Tag</td><td>All Pages (Remarketing)</td><td>Thank You URL</td><td class="example">Add separate Remarketing tag for audience building</td></tr>
+          <tr><td><strong>TikTok</strong></td><td class="param">Pixel ID</td><td>Community Template</td><td>All Pages</td><td>Custom Event</td><td class="example">Events: PageView, Lead, CompleteRegistration</td></tr>
+          <tr><td><strong>LinkedIn</strong></td><td class="param">Partner ID (numeric)</td><td>Custom HTML</td><td>All Pages</td><td>lintrk('track',{conversion_id:N})</td><td class="example">Add noscript img tag directly in HTML</td></tr>
+          <tr><td><strong>X (Twitter)</strong></td><td class="param">Pixel ID (7 chars)</td><td>Custom HTML</td><td>All Pages</td><td>twq('track','Purchase')</td><td class="example">Community Template available</td></tr>
+          <tr><td><strong>Pinterest</strong></td><td class="param">Tag ID (numeric)</td><td>Custom HTML / Template</td><td>All Pages</td><td>pintrk('track','lead')</td><td class="example">Enhanced Match available with email hash</td></tr>
+          <tr><td><strong>Snapchat</strong></td><td class="param">Pixel ID</td><td>Custom HTML / Template</td><td>All Pages</td><td>snaptr('track','PURCHASE')</td><td class="example">Events: PAGE_VIEW, PURCHASE, SIGN_UP, LEAD</td></tr>
+          <tr><td><strong>Microsoft/Bing UET</strong></td><td class="param">UET Tag ID</td><td>Community Template</td><td>All Pages</td><td>Goal completion page URL</td><td class="example">Pair with Microsoft Clarity for full insight</td></tr>
+          <tr><td><strong>Microsoft Clarity</strong></td><td class="param">Project ID</td><td>Community Template</td><td>All Pages</td><td>N/A (always on)</td><td class="example">Session recordings + heatmaps</td></tr>
+          <tr><td><strong>Hotjar</strong></td><td class="param">Site ID (7 digits)</td><td>Custom HTML / Template</td><td>All Pages</td><td>N/A (always on)</td><td class="example">Use DOM Ready trigger type</td></tr>
+          <tr><td><strong>HubSpot</strong></td><td class="param">Hub ID</td><td>Custom HTML / Template</td><td>All Pages</td><td>N/A (form events auto-tracked)</td><td class="example">DOM Ready trigger recommended</td></tr>
+          <tr><td><strong>Intercom</strong></td><td class="param">App ID</td><td>Custom HTML</td><td>DOM Ready — All Pages</td><td>N/A (chat always on)</td><td class="example">Pass user_id + email for logged-in users</td></tr>
+          <tr><td><strong>Criteo</strong></td><td class="param">Account ID + Partner ID</td><td>Community Template</td><td>All Pages (viewHome)</td><td>Per page type (viewItem, track)</td><td class="example">Use page URL conditions per event type</td></tr>
+          <tr><td><strong>Taboola</strong></td><td class="param">Account ID</td><td>Custom HTML</td><td>All Pages</td><td>_tfa.push lead/purchase</td><td class="example">Separate tag per conversion event</td></tr>
+          <tr><td><strong>Outbrain</strong></td><td class="param">Pixel ID (OB_ prefix)</td><td>Custom HTML</td><td>All Pages</td><td>obApi('track','LEAD')</td><td class="example">Duplicate base tag for each conversion type</td></tr>
+          <tr><td><strong>GA4 (Base)</strong></td><td class="param">G-XXXXXXXXXX</td><td>Native — Google Tag</td><td>All Pages</td><td>GA4 Event Tags (per conversion)</td><td class="example">Use one Google Tag + many Event Tags</td></tr>
+          <tr><td><strong>Adobe Analytics</strong></td><td class="param">Report Suite ID</td><td>Custom HTML</td><td>All Pages (s.t())</td><td>s.tl() on click triggers</td><td class="example">Strongly prefer Adobe Launch over GTM for AA</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+
+<!-- CONSENT SECTION -->
+<div class="section reveal">
+  <div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:32px;">
+    <div style="display:flex;gap:16px;align-items:flex-start;">
+      <div style="font-size:32px;flex-shrink:0;">🔒</div>
+      <div>
+        <h3 style="font-family:'Inter',-apple-system,sans-serif;font-size:22px;font-weight:700;margin-bottom:10px;">Consent Management — GDPR / PDPA Compliance</h3>
+        <p style="color:var(--text2);margin-bottom:16px;">All pixels should be gated behind a consent management platform (CMP). GTM supports Consent Mode v2 natively.</p>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;">
+          <div class="callout callout-info" style="margin:0;">
+            <div class="callout-icon">1️⃣</div>
+            <div class="callout-body">
+              <h4>Set Up Consent Mode</h4>
+              <p>In GTM → Settings → Consent Settings → enable Consent Overview. Assign consent types to each tag (analytics_storage, ad_storage, etc.)</p>
+            </div>
+          </div>
+          <div class="callout callout-info" style="margin:0;">
+            <div class="callout-icon">2️⃣</div>
+            <div class="callout-body">
+              <h4>CMP Integration</h4>
+              <p>Use a CMP like OneTrust, Cookiebot, or Complianz. These push consent status to GTM via dataLayer before tags fire.</p>
+            </div>
+          </div>
+          <div class="callout callout-info" style="margin:0;">
+            <div class="callout-icon">3️⃣</div>
+            <div class="callout-body">
+              <h4>Philippine Context</h4>
+              <p>Under the Data Privacy Act (RA 10173 / NPC guidelines), ensure you have a legal basis for tracking and a privacy notice disclosing all pixels.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- NAMING CONVENTION FINAL -->
+<div class="section reveal" style="padding-top:0;">
+  <div style="background:linear-gradient(135deg,#e8f0fb,#ede9fe);border:1px solid #b3d1f7;border-radius:var(--radius-lg);padding:40px;">
+    <div class="section-label" style="margin-bottom:8px;">Reference Card</div>
+    <h3 style="font-family:'Inter',-apple-system,sans-serif;font-size:26px;font-weight:800;margin-bottom:24px;">GTM Naming Convention — KT-Ready</h3>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:20px;">
+      <div>
+        <div class="chip chip-tag" style="margin-bottom:10px;display:inline-flex;">🏷 TAG FORMAT</div>
+        <div class="code-block" style="margin:0;">
+          <div class="code-body"><pre style="font-size:12px;"><span class="s">🏷 [Platform] Event — [Event Name]</span>
+
+Examples:
+<span class="v">🏷 GA4 Event — click_cta</span>
+<span class="v">🏷 GA4 Event — Virtual Page View</span>
+<span class="v">🏷 Meta Pixel — PageView</span>
+<span class="v">🏷 Meta Pixel — Lead</span>
+<span class="v">🏷 Google Ads — Conversion</span>
+<span class="v">🏷 Hotjar — Base Tag</span></pre></div>
+        </div>
+      </div>
+      <div>
+        <div class="chip chip-trigger" style="margin-bottom:10px;display:inline-flex;">⚡ TRIGGER FORMAT</div>
+        <div class="code-block" style="margin:0;">
+          <div class="code-body"><pre style="font-size:12px;"><span class="s">🟢 TRIGGER — [Type] ([Condition])</span>
+
+Examples:
+<span class="v">🟢 TRIGGER — All Pages</span>
+<span class="v">🟢 TRIGGER — CTA Button Clicks</span>
+<span class="v">🟢 TRIGGER — Phone Clicks (tel:)</span>
+<span class="v">🟢 TRIGGER — File Downloads (.pdf)</span>
+<span class="v">🟡 TRIGGER — SPA History Change</span>
+<span class="v">🟢 TRIGGER — Thank You Page URL</span></pre></div>
+        </div>
+      </div>
+      <div>
+        <div class="chip chip-var" style="margin-bottom:10px;display:inline-flex;">📐 VARIABLE FORMAT</div>
+        <div class="code-block" style="margin:0;">
+          <div class="code-body"><pre style="font-size:12px;"><span class="s">DLV - [Key Name]  (Data Layer Variable)
+CJS - [Name]      (Custom JS Variable)
+URL - [Name]      (URL Variable)
+CNS - [Name]      (Constant)
+
+Examples:
+<span class="v">DLV - Click Category</span>
+<span class="v">DLV - Click Action</span>
+<span class="v">DLV - Product ID</span>
+<span class="v">CNS - GA4 Measurement ID</span>
+<span class="v">CJS - User Login Status</span></span></pre></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- FOOTER -->
+<footer>
+  <p>GTM Implementation Guide — Click Tracking &amp; Marketing Pixels</p>
+  <p style="margin-top:8px;">Built for <a href="#">Sun Life Digital Analytics</a> · Knowledge Transfer Edition · 2025</p>
+  <p style="margin-top:8px;font-size:12px;">Always validate in GTM Preview Mode before publishing. Test in GA4 DebugView and Meta Pixel Helper as secondary verification.</p>
+</footer>
+
+<script>
+  // Scroll reveal
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(e => {
+      if (e.isIntersecting) { e.target.classList.add('visible'); }
+    });
+  }, { threshold: 0.1 });
+  document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+
+  // Copy code
+  function copyCode(btn) {
+    const pre = btn.closest('.code-block').querySelector('pre');
+    const text = pre.textContent;
+    navigator.clipboard.writeText(text).then(() => {
+      btn.textContent = 'Copied!';
+      btn.style.color = 'var(--gtm-green)';
+      btn.style.borderColor = 'var(--gtm-green)';
+      setTimeout(() => {
+        btn.textContent = 'Copy';
+        btn.style.color = '';
+        btn.style.borderColor = '';
+      }, 2000);
+    });
+  }
+
+  // Stagger pixel cards on scroll
+  const cardObserver = new IntersectionObserver((entries) => {
+    entries.forEach((e, i) => {
+      if (e.isIntersecting) {
+        setTimeout(() => {
+          e.target.style.opacity = '1';
+          e.target.style.transform = 'translateY(0)';
+        }, 80 * (Array.from(e.target.parentElement.children).indexOf(e.target)));
+        cardObserver.unobserve(e.target);
+      }
+    });
+  }, { threshold: 0.05 });
+
+  document.querySelectorAll('.pixel-card').forEach(card => {
+    card.style.opacity = '0';
+    card.style.transform = 'translateY(20px)';
+    card.style.transition = 'opacity 0.5s ease, transform 0.5s ease';
+    cardObserver.observe(card);
+  });
+</script>
+</body>
+</html>
